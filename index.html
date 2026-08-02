@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What Separates Professional-Grade Software From Amateur Tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0d0f14; --bg-card:#141720; --bg-elevated:#1c2030;
+  --border:rgba(255,255,255,0.08);
+  --text:#e7e9ee; --text-muted:#9aa0ae;
+  --accent:#0284c7; --accent-rgb:2,132,199;
+  --accent2:#8b5cf6; --accent2-rgb:139,92,246;
+  --accent3:#d97706; --accent3-rgb:217,119,6;
+  --green:#0f766e; --green-rgb:15,118,110;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --sb-width:280px;
+}
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:1.65;font-size:16px;-webkit-font-smoothing:antialiased;}
+h1,h2,h3{font-family:var(--font-display);color:var(--text);margin:0 0 12px;}
+p{margin:0 0 16px;}
+a{color:var(--accent3);}
+.section-label{font-family:var(--font-mono);color:var(--accent2);text-transform:uppercase;font-size:11px;letter-spacing:0.08em;display:block;margin-bottom:10px;}
+main{margin-left:var(--sb-width);padding-top:64px;}
+.section-inner{max-width:720px;margin:0 auto;padding:56px 24px;}
+section{border-bottom:1px solid var(--border);}
+section:last-of-type{border-bottom:none;}
+
+/* ===== Reading bar ===== */
+#reading-bar{position:fixed;top:0;left:0;right:0;height:4px;z-index:999;background:transparent;pointer-events:none;}
+#reading-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));background-size:200% 100%;animation:bar-shimmer 3s linear infinite;transition:width .15s ease-out;border-radius:0 2px 2px 0;box-shadow:0 0 8px var(--accent);}
+@keyframes bar-shimmer{0%{background-position:0% 0%;}100%{background-position:200% 0%;}}
+@media (prefers-reduced-motion: reduce){#reading-bar-fill{animation:none;}}
+
+/* ===== Sidebar ===== */
+#sidebar{position:fixed;top:0;left:0;width:280px;height:100vh;background:var(--bg-card);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:200;transition:transform .3s cubic-bezier(.4,0,.2,1);overflow:hidden;}
+.sb-header{padding:24px 20px 16px;border-bottom:1px solid var(--border);}
+.sb-symbol{font-size:28px;display:block;margin-bottom:8px;}
+.sb-title{font-family:var(--font-display);font-size:15px;line-height:1.3;font-weight:700;margin-bottom:4px;}
+.sb-category{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;}
+.sb-progress-wrap{padding:14px 20px;border-bottom:1px solid var(--border);}
+.sb-progress-label{font-family:var(--font-mono);font-size:10.5px;color:var(--text-muted);display:flex;justify-content:space-between;margin-bottom:6px;}
+.sb-progress-track{height:3px;background:var(--bg-elevated);border-radius:2px;overflow:hidden;}
+.sb-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s;}
+#sb-nav{flex:1;overflow-y:auto;padding:10px 0 20px;}
+.sb-group-label{font-family:var(--font-mono);font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 20px 6px;}
+.sb-link{display:flex;align-items:center;gap:10px;padding:10px 20px 10px 18px;color:var(--text-muted);text-decoration:none;font-size:13.5px;border-left:3px solid transparent;transition:all .18s;cursor:pointer;}
+.sb-link:hover{color:var(--text);background:rgba(var(--accent-rgb),.05);border-left-color:var(--text-muted);}
+.sb-link.active{color:var(--accent3);border-left-color:var(--accent3);background:rgba(var(--accent3-rgb),.1);font-weight:700;}
+.sb-pill{margin-left:auto;font-family:var(--font-mono);font-size:9.5px;color:var(--text-muted);opacity:.7;}
+.sb-footer{padding:14px 20px;border-top:1px solid var(--border);font-size:10px;color:var(--text-muted);}
+#sb-overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199;opacity:0;transition:opacity .3s;pointer-events:none;}
+#sb-overlay.visible{opacity:1;pointer-events:auto;}
+#sb-close{display:none;}
+
+/* ===== Topbar ===== */
+#topbar{position:fixed;top:4px;left:var(--sb-width);right:0;height:56px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:90;gap:10px;}
+#menu-btn{display:none;background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;width:40px;height:40px;font-size:18px;cursor:pointer;}
+.topbar-title{font-family:var(--font-mono);font-size:12.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.topbar-icon-btn{display:flex;align-items:center;gap:6px;background:rgba(var(--accent-rgb),.08);border:1px solid rgba(var(--accent-rgb),.25);border-radius:20px;padding:6px 14px;font-family:var(--font-mono);font-size:11px;color:var(--accent3);cursor:pointer;transition:background .15s,border-color .15s;min-height:36px;}
+.topbar-icon-btn:hover{background:rgba(var(--accent-rgb),.16);}
+.topbar-icon-btn.speaking{animation:listen-pulse 1.6s ease-in-out infinite;}
+@keyframes listen-pulse{0%,100%{box-shadow:0 0 0 0 rgba(var(--accent-rgb),.35);}50%{box-shadow:0 0 0 6px rgba(var(--accent-rgb),0);}}
+@media (prefers-reduced-motion: reduce){.topbar-icon-btn.speaking{animation:none;}}
+@media (max-width:860px){.listen-label,.print-label{display:none;}}
+
+/* ===== Search ===== */
+#search-wrap{position:relative;width:180px;}
+#search-input{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:20px;padding:8px 14px;font-family:var(--font-body);font-size:13px;min-height:36px;}
+#search-input:focus{outline:1px solid var(--accent3);}
+#search-results{position:absolute;top:44px;right:0;width:280px;max-height:320px;overflow-y:auto;background:var(--bg-elevated);border:1px solid var(--border);border-radius:12px;display:none;z-index:120;box-shadow:0 12px 32px rgba(0,0,0,.4);}
+#search-results.visible{display:block;}
+.search-result-item{padding:10px 16px;font-size:13px;cursor:pointer;color:var(--text);}
+.search-result-item:hover,.search-result-item.active{background:rgba(var(--accent-rgb),.12);color:var(--accent3);}
+
+/* ===== Floating pill ===== */
+#reading-pill{position:fixed;bottom:80px;right:28px;display:flex;align-items:center;gap:8px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:30px;padding:8px 14px 8px 8px;z-index:150;opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+#reading-pill.visible{opacity:1;pointer-events:auto;}
+#reading-pill svg{width:32px;height:32px;}
+.pill-text{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);}
+.pill-pct{color:var(--accent3);font-weight:700;}
+
+/* ===== Back to top ===== */
+#back-to-top{position:fixed;bottom:28px;right:28px;width:44px;height:44px;border-radius:50%;background:var(--accent);border:none;color:#fff;font-size:18px;cursor:pointer;z-index:150;opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 8px 20px rgba(0,0,0,.4);}
+#back-to-top.visible{opacity:1;pointer-events:auto;}
+
+/* ===== Hero ===== */
+.hero{position:relative;padding:100px 24px 56px;text-align:center;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(var(--accent-rgb),.14) 0%,transparent 70%);pointer-events:none;}
+.hero::after{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.025) 1px,transparent 1px);background-size:24px 24px;pointer-events:none;}
+.hero-inner{position:relative;max-width:680px;margin:0 auto;}
+.hero-eyebrow{font-family:var(--font-mono);color:var(--accent2);text-transform:uppercase;font-size:12px;letter-spacing:.1em;display:block;margin-bottom:18px;}
+.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.15;text-shadow:0 0 60px rgba(var(--accent-rgb),.35);margin-bottom:16px;}
+.hero-tagline{font-style:italic;color:var(--text-muted);font-size:17px;margin-bottom:20px;}
+.hero-intro{color:var(--text);font-size:16px;max-width:560px;margin:0 auto 24px;}
+.hero-badge{display:inline-block;background:rgba(var(--accent3-rgb),.14);border:1px solid rgba(var(--accent3-rgb),.35);color:var(--accent3);font-family:var(--font-mono);font-size:12px;padding:8px 18px;border-radius:20px;}
+#total-read-time{font-family:var(--font-mono);}
+
+/* ===== Pre-test card ===== */
+.pretest-card{max-width:680px;margin:0 auto 8px;padding:28px 24px;background:var(--bg-card);border:1px solid var(--border);border-radius:18px;}
+.pretest-label{font-family:var(--font-mono);font-size:11px;color:var(--accent3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block;}
+.pretest-note{color:var(--text-muted);font-size:13px;margin-bottom:18px;}
+.pretest-q{font-family:var(--font-display);font-weight:700;font-size:18px;margin-bottom:16px;}
+.pretest-options{display:flex;flex-direction:column;gap:10px;}
+.pretest-option{text-align:left;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px 16px;min-height:44px;cursor:pointer;font-family:inherit;font-size:14.5px;}
+.pretest-option:hover:not(:disabled){border-color:var(--accent2);}
+.pretest-option.correct{border-color:var(--green);color:#5eead4;}
+.pretest-option.selected.wrong{border-color:var(--accent3);color:var(--accent3);}
+.pretest-progress{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-bottom:10px;}
+.pretest-done{text-align:center;color:var(--text-muted);font-size:13.5px;padding:8px 0;}
+
+/* ===== Section rhythm elements ===== */
+.pull-quote{border-left:4px solid var(--accent3);background:rgba(var(--accent3-rgb),.07);padding:18px 22px;border-radius:0 12px 12px 0;font-family:var(--font-display);font-size:19px;line-height:1.4;margin:28px 0;}
+.stat-card{display:flex;align-items:baseline;gap:14px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:28px 0;}
+.stat-num{font-family:var(--font-display);font-size:34px;color:var(--accent3);font-weight:700;}
+.stat-desc{color:var(--text-muted);font-size:14px;}
+.callout{background:var(--bg-card);border:1px solid var(--border);border-left:4px solid var(--accent2);border-radius:0 12px 12px 0;padding:18px 20px;margin:24px 0;}
+.callout-label{font-family:var(--font-mono);font-size:11px;color:var(--accent2);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:8px;}
+
+/* ===== Section closing quote ===== */
+.section-quote{position:relative;margin:32px 0 8px;padding:20px 24px 20px 28px;border-left:4px solid var(--q-color,var(--accent));background:color-mix(in srgb, var(--q-color,var(--accent)) 6%, transparent);border-radius:0 12px 12px 0;}
+.quote-mark{width:26px;height:26px;fill:var(--q-color,var(--accent));opacity:.35;margin-bottom:8px;}
+.quote-text{font-style:italic;font-size:1.02rem;line-height:1.6;color:var(--text);margin:0 0 8px;}
+.quote-attribution{font-style:normal;font-size:.87rem;color:var(--text-muted);font-weight:600;}
+
+/* ===== Tactic / framework accordion cards ===== */
+.tactic-card{cursor:pointer;padding:18px 20px;min-height:56px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;margin-bottom:14px;transition:border-color .2s;}
+.tactic-card:focus-visible{outline:2px solid var(--accent2);outline-offset:2px;}
+.tactic-header{display:flex;align-items:center;gap:12px;pointer-events:none;}
+.tactic-tag{font-family:var(--font-mono);font-size:10px;color:var(--accent);background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.3);border-radius:10px;padding:3px 9px;white-space:nowrap;}
+.tactic-header h3{font-size:16.5px;margin:0;flex:1;}
+.tactic-chevron{transition:transform .25s;color:var(--text-muted);font-size:18px;}
+.tactic-card.open .tactic-chevron{transform:rotate(180deg);}
+.tactic-card.open{border-color:var(--accent2);}
+.tactic-body{max-height:0;overflow:hidden;transition:max-height .35s ease,padding .2s ease;padding:0;}
+.tactic-card.open .tactic-body{max-height:800px;padding:14px 0 0;}
+.why-what-how{display:flex;flex-direction:column;gap:10px;}
+.www-line{font-size:14.5px;}
+.www-tag{font-family:var(--font-mono);font-size:10px;color:var(--accent2);text-transform:uppercase;margin-right:6px;}
+.anchor-pulse{animation:anchor-flash 1.2s ease;}
+@keyframes anchor-flash{0%{box-shadow:0 0 0 0 rgba(var(--accent3-rgb),.55);}100%{box-shadow:0 0 0 14px rgba(var(--accent3-rgb),0);}}
+@media (prefers-reduced-motion: reduce){.anchor-pulse{animation:none;}}
+
+/* ===== Section 04 concept cards ===== */
+.mech-flow{display:flex;flex-direction:column;gap:0;margin:24px 0;}
+.mech-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;position:relative;}
+.mech-card+.mech-card{margin-top:22px;}
+.mech-card+.mech-card::before{content:'↓';position:absolute;top:-24px;left:20px;color:var(--accent2);font-size:18px;}
+.mech-card h4{margin:0 0 6px;font-family:var(--font-display);font-size:15.5px;color:var(--accent3);}
+.chart-wrap{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:20px;margin:28px 0;}
+.chart-wrap canvas{max-height:320px;}
+@media (max-width:860px){.chart-wrap canvas{height:260px !important;}}
+.chart-caption{font-family:var(--font-mono);font-size:11px;color:var(--text-muted);margin-top:10px;text-align:center;}
+
+/* ===== Action grid (Section 05) ===== */
+.action-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:24px 0;}
+.action-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;}
+.action-icon{font-size:22px;display:block;margin-bottom:8px;}
+.action-title{font-family:var(--font-display);font-weight:700;font-size:16px;margin-bottom:6px;}
+.action-desc{color:var(--text-muted);font-size:14.5px;margin-bottom:10px;}
+.applies-to-tag{display:inline-block;font-family:var(--font-mono);font-size:10px;color:var(--accent2);background:rgba(var(--accent2-rgb),.1);border:1px solid rgba(var(--accent2-rgb),.3);border-radius:12px;padding:3px 10px;margin-top:2px;letter-spacing:.04em;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s;}
+.applies-to-tag:hover{background:rgba(var(--accent2-rgb),.2);border-color:var(--accent2);}
+.checklist-box{margin-top:28px;background:rgba(var(--accent-rgb),.06);border:1px solid rgba(var(--accent-rgb),.25);border-radius:14px;padding:18px 20px;}
+.checklist-box h4{font-family:var(--font-display);font-size:15px;margin-bottom:10px;color:var(--accent3);}
+.checklist-box ul{margin:0;padding-left:18px;font-size:14px;color:var(--text-muted);}
+.checklist-box li{margin-bottom:6px;}
+
+/* ===== Benefits / consequences (Section 06) ===== */
+.bc-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:24px 0;}
+.bc-col{border-radius:14px;padding:20px;}
+.bc-col.benefits{background:rgba(var(--green-rgb),.08);border-top:3px solid var(--green);}
+.bc-col.consequences{background:rgba(var(--accent-rgb),.08);border-top:3px solid var(--accent);}
+.bc-col h4{font-family:var(--font-display);font-size:16px;margin-bottom:14px;}
+.bc-item{display:flex;gap:10px;margin-bottom:14px;font-size:14.5px;}
+.bc-dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;}
+.bc-col.benefits .bc-dot{background:var(--green);}
+.bc-col.consequences .bc-dot{background:var(--accent);}
+.bc-item b{display:block;margin-bottom:2px;}
+
+/* ===== Dos & Don'ts (Section 07) ===== */
+.dd-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:24px 0;}
+.dd-col{border-left:4px solid;padding:18px 20px;background:var(--bg-card);border-radius:0 14px 14px 0;}
+.dd-col.dos{border-color:var(--green);}
+.dd-col.donts{border-color:var(--accent3);}
+.dd-col h4{font-family:var(--font-display);font-size:16px;margin-bottom:12px;}
+.dd-item{font-size:14.5px;margin-bottom:12px;}
+.dd-item b{display:block;}
+
+/* ===== Story cards (Section 08/09) ===== */
+.story-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin:24px 0;}
+@media (max-width:600px){.story-grid{grid-template-columns:1fr;}}
+.story-card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:18px;cursor:default;transition:border-color .2s;}
+.story-card:hover{border-color:var(--accent2);}
+.story-card-header{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+.story-avatar{font-size:26px;}
+.story-name{font-family:var(--font-display);font-weight:700;font-size:15px;}
+.story-trait{font-family:var(--font-mono);font-size:10px;color:var(--accent3);text-transform:uppercase;letter-spacing:.05em;}
+.story-hook{font-size:13.5px;color:var(--text-muted);margin-bottom:8px;}
+.story-toggle{background:none;border:none;cursor:pointer;font-family:var(--font-mono);font-size:12px;color:var(--accent2);padding:8px 0;text-align:left;min-height:36px;}
+.story-full{max-height:0;overflow:hidden;transition:max-height .3s ease,padding .2s ease;font-size:14px;color:var(--text-muted);}
+.story-full.open{max-height:2400px;padding-top:8px;}
+#section-09 .story-card:hover{border-color:var(--accent2);}
+
+/* ===== Quiz ===== */
+#quiz-progress-bar{display:flex;align-items:center;gap:10px;font-family:var(--font-mono);font-size:13px;color:var(--text-muted);margin-bottom:20px;}
+#quiz-score-display{color:var(--accent3);font-weight:600;}
+.quiz-progress-sep{opacity:.5;}
+.quiz-card{padding:32px 24px;border-radius:20px;background:var(--bg-card);border:1px solid var(--border);}
+.quiz-q-text{font-family:var(--font-display);font-weight:700;font-size:20px;line-height:1.3;margin:0 0 22px;}
+.quiz-options{display:flex;flex-direction:column;gap:12px;}
+.quiz-option{text-align:left;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:15px 16px;min-height:44px;cursor:pointer;font-family:inherit;font-size:15px;transition:border-color .15s,background .15s;}
+.quiz-option:hover:not(:disabled){border-color:var(--accent2);}
+.quiz-option:disabled{cursor:default;}
+.quiz-option.correct{border-color:var(--green);color:#5eead4;}
+.quiz-option.selected.wrong{border-color:var(--accent3);color:var(--accent3);}
+#quiz-nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px;}
+.quiz-nav-btn{font-family:var(--font-mono);font-size:13.5px;font-weight:600;border-radius:12px;padding:13px 24px;cursor:pointer;min-height:44px;background:none;border:1px solid var(--border);color:var(--text-muted);}
+.quiz-nav-btn[disabled]{opacity:.35;cursor:not-allowed;}
+.quiz-nav-btn-primary{background:var(--accent2);border-color:var(--accent2);color:#fff;}
+.quiz-nav-btn-primary[disabled]{background:rgba(var(--accent2-rgb),.35);border-color:transparent;color:rgba(0,0,0,.4);}
+.quiz-complete{margin-top:0;padding:28px 24px;border-radius:14px;background:linear-gradient(135deg,rgba(var(--accent-rgb),.12),rgba(var(--accent2-rgb),.12));border:1px solid rgba(var(--accent-rgb),.3);text-align:center;}
+.quiz-complete-score{font-family:var(--font-display);font-size:26px;color:var(--accent3);margin-bottom:8px;}
+#quiz-complete-message{color:var(--text-muted);margin-bottom:4px;}
+.quiz-growth-line{font-family:var(--font-mono);font-size:12px;color:var(--accent2);margin:10px 0;}
+.quiz-review-list{display:flex;flex-direction:column;gap:14px;margin:16px 0;text-align:left;}
+.quiz-review-item{padding:12px 14px;border:1px solid rgba(var(--accent2-rgb),.25);border-radius:8px;}
+.quiz-review-link{display:block;font-family:var(--font-mono);font-size:12px;color:var(--accent2);text-decoration:none;cursor:pointer;margin-bottom:6px;}
+.quiz-review-link:hover{text-decoration:underline;}
+.quiz-review-explanation{margin:0;color:var(--text-muted);font-size:13.5px;line-height:1.5;}
+.quiz-retake-btn,.quiz-reset-btn{font-family:var(--font-mono);font-size:12px;background:none;border:1px solid var(--accent3);color:var(--accent3);border-radius:20px;padding:9px 18px;cursor:pointer;min-height:44px;margin:4px;}
+.quiz-reset-btn{border-color:var(--text-muted);color:var(--text-muted);}
+
+/* ===== Key takeaway (Section 11) ===== */
+.takeaway-list{display:flex;flex-direction:column;gap:16px;margin:24px 0;}
+.takeaway-item{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:18px 20px;}
+.takeaway-item a.applies-to-tag{margin-bottom:8px;}
+.takeaway-num{font-family:var(--font-mono);color:var(--accent3);font-size:12px;margin-right:6px;}
+
+/* ===== Disclaimer (Section 12) ===== */
+.sources-list{font-size:13.5px;color:var(--text-muted);padding-left:18px;}
+.sources-list li{margin-bottom:8px;}
+
+/* ===== Misc ===== */
+.misconception{background:rgba(var(--accent2-rgb),.07);border:1px solid rgba(var(--accent2-rgb),.25);border-radius:12px;padding:16px 18px;margin:22px 0;}
+.misconception b{color:var(--accent2);}
+
+/* ===== Mobile responsiveness ===== */
+@media (max-width:860px){
+  #sidebar{transform:translateX(-100%);width:280px;}
+  #sidebar.open{transform:translateX(0);}
+  main{margin-left:0;}
+  #topbar{left:0;padding:0 14px;}
+  #menu-btn{display:block;}
+  #search-wrap{width:120px;}
+  #search-results{width:240px;right:-20px;}
+  .hero{padding:80px 18px 44px;}
+  .section-inner{padding:40px 18px;}
+  h1,h2,h3{font-size:.95em;}
+  .quiz-card{padding:24px 18px;}
+}
+@media print{
+  #sidebar,#topbar,#reading-bar,#reading-pill,#back-to-top,#sb-overlay{display:none !important;}
+  main{margin-left:0;padding-top:0;}
+}
+</style>
+</head>
+<body>
+
+<div id="reading-bar"><div id="reading-bar-fill"></div></div>
+<div id="sb-overlay"></div>
+
+<nav id="sidebar" aria-label="Guide navigation">
+  <div class="sb-header">
+    <span class="sb-symbol" aria-hidden="true">⚙️</span>
+    <div class="sb-title">What Separates Professional-Grade Software From Amateur Tools</div>
+    <div class="sb-category">Frameworks &amp; Systems Guide</div>
+  </div>
+  <div class="sb-progress-wrap">
+    <div class="sb-progress-label"><span>Reading Progress</span><span id="sb-progress-pct">0%</span></div>
+    <div class="sb-progress-track"><div class="sb-progress-fill" id="sb-progress-fill"></div></div>
+  </div>
+  <div id="sb-nav">
+    <div class="sb-group-label">Foundations</div>
+    <a class="sb-link" href="#section-01">🎯 Why This Matters <span class="sb-pill" id="time-section-01"></span></a>
+    <a class="sb-link" href="#section-02">📖 What Is It <span class="sb-pill" id="time-section-02"></span></a>
+    <a class="sb-link" href="#section-03">🧩 Core Framework <span class="sb-pill" id="time-section-03"></span></a>
+    <a class="sb-link" href="#section-04">⚡ Deep Mechanics <span class="sb-pill" id="time-section-04"></span></a>
+    <div class="sb-group-label">Application</div>
+    <a class="sb-link" href="#section-05">🛠️ How to Apply <span class="sb-pill" id="time-section-05"></span></a>
+    <a class="sb-link" href="#section-06">⚖️ Benefits &amp; Consequences <span class="sb-pill" id="time-section-06"></span></a>
+    <a class="sb-link" href="#section-07">✅ Dos &amp; Don'ts <span class="sb-pill" id="time-section-07"></span></a>
+    <div class="sb-group-label">Real World</div>
+    <a class="sb-link" href="#section-08">👤 Famous Builders <span class="sb-pill" id="time-section-08"></span></a>
+    <a class="sb-link" href="#section-09">🏢 Companies <span class="sb-pill" id="time-section-09"></span></a>
+    <div class="sb-group-label">Wrap-Up</div>
+    <a class="sb-link" href="#section-10">🧠 Quiz <span class="sb-pill" id="time-section-10"></span></a>
+    <a class="sb-link" href="#section-11">🔑 Key Takeaways <span class="sb-pill" id="time-section-11"></span></a>
+    <a class="sb-link" href="#section-12">📚 Sources <span class="sb-pill" id="time-section-12"></span></a>
+  </div>
+  <div class="sb-footer">Built for builders, PMs, and founders leveling up their product.</div>
+</nav>
+
+<header id="topbar">
+  <button id="menu-btn" aria-label="Open menu">☰</button>
+  <span class="topbar-title" id="topbar-title">What Separates Professional-Grade Software</span>
+  <div class="topbar-actions">
+    <button id="listen-toggle" class="topbar-icon-btn" aria-label="Listen to this guide aloud" aria-pressed="false" title="Listen aloud">
+      <span class="listen-icon">🔊</span><span class="listen-label">Listen</span>
+    </button>
+    <button id="print-pdf-btn" class="topbar-icon-btn" aria-label="Print or save this guide as a PDF" title="Print / Save as PDF">
+      <span>🖨️</span><span class="print-label">Print</span>
+    </button>
+    <div id="search-wrap">
+      <input id="search-input" type="text" placeholder="Search..." aria-label="Search this guide">
+      <div id="search-results" role="listbox"></div>
+    </div>
+  </div>
+</header>
+
+<main id="main-content">
+
+<div class="hero">
+  <div class="hero-inner">
+    <span class="hero-eyebrow">Interactive Guide</span>
+    <h1>What Separates Professional-Grade Software From Amateur Tools</h1>
+    <p class="hero-tagline">It's not the icons. It's what happens when something breaks.</p>
+    <p class="hero-intro">ZWCAD, Cadmatic, Excel, and PowerPoint all look, on the surface, like any other app with menus and buttons. What actually separates them from a weekend side-project is invisible until you push on it — a crash that doesn't lose your work, a setting that fits your workflow instead of fighting it, a file that still opens ten years later. This guide walks through the systems that make software trustworthy enough to run someone's business on.</p>
+    <span class="hero-badge" id="total-read-time">⏱ ~30 min read</span>
+  </div>
+</div>
+
+<!-- Pre-test card -->
+<div class="pretest-card" id="pretest-card">
+  <span class="pretest-label">Quick Gut-Check</span>
+  <p class="pretest-note">No pressure — just a quick starting point before you dive in. Three questions, no scoring pressure.</p>
+  <div class="pretest-progress" id="pretest-progress">Question 1 of 3</div>
+  <div id="pretest-viewport"></div>
+  <div class="pretest-done" id="pretest-done" hidden>Baseline saved. You'll see how much this moved by the end of the guide.</div>
+</div>
+
+<section id="section-01" aria-labelledby="h-section-01">
+<div class="section-inner">
+<span class="section-label">Section 01</span>
+<h2 id="h-section-01">Why This Matters</h2>
+<p>Most software looks fine in a demo. The gap between amateur and professional only shows up later — when the file is bigger than anyone tested with, when the internet drops mid-save, when the person using it isn't the person who built it. That gap is expensive, and it's almost always invisible until it costs someone real time or real money.</p>
+<p>Think about the last time a tool you relied on crashed and took your unsaved work with it. Now think about the last time Excel recovered a file after a power outage, or PowerPoint asked if you wanted to restore your last session. That single moment — lose everything versus lose nothing — is the entire difference between amateur and professional software compressed into one interaction. It's not a feature on a spec sheet. It's a design decision made months before you ever hit that crash, by a team that assumed you eventually would.</p>
+<div class="pull-quote">Professional-grade software isn't the software that never fails. It's the software that was built assuming it would.</div>
+<p>This distinction matters more today than ever, because the barrier to shipping something that <em>looks</em> polished has collapsed. Anyone can build a slick interface with off-the-shelf components in a weekend. What separates ZWCAD from a student's CAD experiment, or Cadmatic from a hobbyist's 3D viewer, isn't the paint job — it's thousands of engineering-hours spent on the parts users never see: the recovery system, the permission model, the format that still opens on a machine built five years from now.</p>
+<p>For anyone building software — or choosing which software to build a business on — knowing what "professional-grade" actually means, structurally, is the difference between guessing and engineering. That's what this guide breaks down: not opinions about good design, but the specific, repeatable systems that separate tools people trust with their real work from tools people abandon after the first bad day.</p>
+<div class="stat-card"><span class="stat-num">70%+</span><span class="stat-desc">of enterprise software evaluations cite reliability and data safety — not features — as the top reason a tool gets adopted or dropped, according to widely cited enterprise-software research.</span></div>
+<p>The cost of skipping these systems doesn't show up on day one. It shows up months or years later, compounding quietly the whole time. A CAD firm that loses a week of drawings to a corrupted file doesn't just lose that week — it loses the client's confidence in every future deadline. A spreadsheet that silently mishandles a large dataset doesn't just produce a wrong number once — it plants doubt in every report that tool ever generates afterward. Amateur software fails loudly and occasionally. Professional-grade software is built so its failures, when they happen at all, are quiet, contained, and recoverable.</p>
+<p>There's also a scale problem that only shows up once real people start depending on a tool. A weekend project might run beautifully for its one creator, on one machine, with one small test file. The moment that same software is handed to a hundred engineers across different offices, different operating systems, and files ten times larger than anything it was tested with, the cracks that never mattered before suddenly matter constantly. This is why "it worked when I built it" and "it's professional-grade" are two completely different claims — the first describes a moment, the second describes a guarantee that has to hold under conditions the builder never personally experienced.</p>
+</div>
+</section>
+
+<section id="section-02" aria-labelledby="h-section-02">
+<div class="section-inner">
+<span class="section-label">Section 02</span>
+<h2 id="h-section-02">What Is Professional-Grade Software?</h2>
+<p>Professional-grade software is software engineered to keep working — and keep your data safe — under conditions its builders didn't personally test: unusual hardware, huge files, flaky networks, years of accumulated use, and people who use it differently than intended. It's defined less by what it does when everything goes right, and more by what it does when something goes wrong.</p>
+<p>That's a narrower definition than "software that looks professional." A tool can have a beautiful interface and still be amateur-grade underneath if it has no crash recovery, no way to customize it for different workflows, or no plan for what happens when a file format changes. Conversely, some professional-grade tools look plain, because the engineering effort went into the parts you can't see — the parts that only matter on your worst day, not your best one.</p>
+<div class="misconception"><b>What people get wrong:</b> Polish and professionalism get treated as the same thing. A gorgeous UI built on a fragile foundation is still amateur software — it's just amateur software with good taste. The real test isn't "does it look right," it's "what happens at 2am when the file is corrupted, the network dies mid-upload, or ten thousand people use it at once."</div>
+<p>The word "professional" here doesn't mean expensive or complex either. Plenty of free, simple tools are professional-grade because they were engineered with the same discipline — sane defaults, graceful failure, clear documentation — even if they do less. And plenty of expensive enterprise software is amateur-grade underneath a paid license, because the fundamentals were never built in. Price and polish are signals, not proof.</p>
+<p>It also helps to think of "professional-grade" as a spectrum rather than a label a tool either has or doesn't have. Most software sits somewhere in between — strong on some pillars, weak on others. A tool might have excellent crash recovery but a confusing interface, or beautiful design but no real export options. Calling something "professional-grade" in this guide means it's strong across most or all of the six pillars covered in Section 03, not that it's perfect on every one. Recognizing which specific pillar a tool is weak on is far more useful than a blanket judgment, because it tells you exactly what would need to change for that tool to earn real professional trust.</p>
+<p>This distinction matters just as much for the people building software as for the people choosing it. A team that understands "professional-grade" as a specific, checkable set of engineering commitments can audit their own product honestly — pillar by pillar — instead of relying on vague impressions like "it feels solid" or "users seem to like it." That's the whole purpose of breaking the concept down into six named pillars in the next section: turning a fuzzy quality judgment into something concrete enough to actually build toward, one engineering decision at a time.</p>
+<blockquote class="section-quote" style="--q-color:var(--accent);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"Programs must be written for people to read, and only incidentally for machines to execute."</p><cite class="quote-attribution">— Harold Abelson, Structure and Interpretation of Computer Programs</cite></blockquote>
+</div>
+</section>
+
+<section id="section-03" aria-labelledby="h-section-03">
+<div class="section-inner">
+<span class="section-label">Section 03</span>
+<h2 id="h-section-03">The Core Framework — Six Pillars of Professional-Grade Software</h2>
+<p>Every mature, trusted application — CAD software, spreadsheets, industrial design suites — rests on the same six structural pillars, regardless of what it actually does. Tap each one to see what it means and why it matters.</p>
+
+<div class="tactic-card" id="comp-fallback" tabindex="0" role="button" aria-expanded="false">
+  <div class="tactic-header"><span class="tactic-tag">Pillar 1</span><h3>Fallback &amp; Failure Recovery</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+  <div class="tactic-body"><div class="why-what-how">
+    <div class="www-line"><span class="www-tag">Why</span>Without it, a crash means lost work, and lost work means lost trust — often permanently.</div>
+    <div class="www-line"><span class="www-tag">What</span>The system that catches failure before it reaches the user: auto-save, periodic snapshots, crash recovery on relaunch, and graceful error handling that degrades instead of dying.</div>
+    <div class="www-line"><span class="www-tag">How</span>Excel's AutoRecover and Word's "we found unsaved changes" prompt are the most-seen examples of this pillar in the world — small dialogs backed by a serious engineering commitment.</div>
+  </div></div>
+</div>
+
+<div class="tactic-card" id="comp-config" tabindex="0" role="button" aria-expanded="false">
+  <div class="tactic-header"><span class="tactic-tag">Pillar 2</span><h3>Configurability With Sane Defaults</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+  <div class="tactic-body"><div class="why-what-how">
+    <div class="www-line"><span class="www-tag">Why</span>No two teams work the same way — software that can't adapt eventually gets replaced by one that can.</div>
+    <div class="www-line"><span class="www-tag">What</span>User preferences, customizable workspaces, and templates that persist across sessions, layered on top of defaults sensible enough that a new user never has to touch a settings menu.</div>
+    <div class="www-line"><span class="www-tag">How</span>ZWCAD lets a mechanical drafter and an architect run wildly different toolbar layouts on the same core engine, without either one fighting the software to get there.</div>
+  </div></div>
+</div>
+
+<div class="tactic-card" id="comp-ux" tabindex="0" role="button" aria-expanded="false">
+  <div class="tactic-header"><span class="tactic-tag">Pillar 3</span><h3>Discoverable, Consistent UX</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+  <div class="tactic-body"><div class="why-what-how">
+    <div class="www-line"><span class="www-tag">Why</span>A feature nobody can find might as well not exist, and inconsistency forces users to relearn the tool every time they touch a new part of it.</div>
+    <div class="www-line"><span class="www-tag">What</span>One visual language across every screen, keyboard shortcuts for repeat users, and progressive disclosure — simple on the surface, advanced options one click deeper.</div>
+    <div class="www-line"><span class="www-tag">How</span>PowerPoint's ribbon keeps roughly the same icon and spacing logic whether you're formatting text or inserting a chart, so muscle memory transfers instead of resetting.</div>
+  </div></div>
+</div>
+
+<div class="tactic-card" id="comp-performance" tabindex="0" role="button" aria-expanded="false">
+  <div class="tactic-header"><span class="tactic-tag">Pillar 4</span><h3>Performance at Real-World Scale</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+  <div class="tactic-body"><div class="why-what-how">
+    <div class="www-line"><span class="www-tag">Why</span>A tool that's fast with a demo file and unusable with a real one hasn't actually solved the problem it claims to solve.</div>
+    <div class="www-line"><span class="www-tag">What</span>Handling large files and datasets without freezing, using lazy loading and multi-threading so the interface stays responsive during heavy work.</div>
+    <div class="www-line"><span class="www-tag">How</span>Cadmatic's 3D plant-design models routinely represent entire refineries or cruise ships — the software has to stay usable at a scale most apps never get tested against.</div>
+  </div></div>
+</div>
+
+<div class="tactic-card" id="comp-interop" tabindex="0" role="button" aria-expanded="false">
+  <div class="tactic-header"><span class="tactic-tag">Pillar 5</span><h3>Interoperability &amp; Open Data</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+  <div class="tactic-body"><div class="why-what-how">
+    <div class="www-line"><span class="www-tag">Why</span>Nobody works in just one tool — software that locks in your data instead of letting it flow becomes a liability, not an asset.</div>
+    <div class="www-line"><span class="www-tag">What</span>Multiple import/export formats, an API or scripting layer for automation, and clean interoperability with the other tools in a professional's actual workflow.</div>
+    <div class="www-line"><span class="www-tag">How</span>DWG-format compatibility is the whole reason CAD tools like ZWCAD can compete at all — a drawing has to open correctly in whatever software the next engineer on the project happens to use.</div>
+  </div></div>
+</div>
+
+<div class="tactic-card" id="comp-security" tabindex="0" role="button" aria-expanded="false">
+  <div class="tactic-header"><span class="tactic-tag">Pillar 6</span><h3>Security, Extensibility &amp; Long-Term Support</h3><span class="tactic-chevron" aria-hidden="true">⌄</span></div>
+  <div class="tactic-body"><div class="why-what-how">
+    <div class="www-line"><span class="www-tag">Why</span>Software that can't be extended gets outgrown, and software that isn't secured gets abandoned the moment it causes a breach.</div>
+    <div class="www-line"><span class="www-tag">What</span>Role-based permissions, encryption for sensitive files, a plugin or macro ecosystem, and a real update cycle instead of a tool frozen the day it shipped.</div>
+    <div class="www-line"><span class="www-tag">How</span>Excel's decades-old VBA macro layer is still how entire finance departments automate their work — extensibility that outlived several UI redesigns around it.</div>
+  </div></div>
+</div>
+<blockquote class="section-quote" style="--q-color:var(--accent2);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"Simplicity is prerequisite for reliability."</p><cite class="quote-attribution">— Edsger W. Dijkstra</cite></blockquote>
+</div>
+</section>
+
+<section id="section-04" aria-labelledby="h-section-04">
+<div class="section-inner">
+<span class="section-label">Section 04</span>
+<h2 id="h-section-04">How It Works — The Deep Mechanics</h2>
+<p>Knowing the six pillars is one thing. Understanding how they interact — and why skipping one quietly breaks the others — is what separates a checklist from real engineering judgment.</p>
+<div class="mech-flow">
+  <div class="mech-card"><h4>1. Reliability is the floor everything else stands on</h4><p style="margin:0;font-size:14.5px;color:var(--text-muted);">If fallback and recovery aren't solid, nothing else matters — a user who lost work once will distrust every other feature afterward, no matter how good it is.</p></div>
+  <div class="mech-card"><h4>2. Configurability without discoverable UX creates chaos</h4><p style="margin:0;font-size:14.5px;color:var(--text-muted);">A tool with a thousand settings and no consistent way to find them just moves the confusion from "what can I do" to "where is it."</p></div>
+  <div class="mech-card"><h4>3. Performance problems surface interoperability gaps</h4><p style="margin:0;font-size:14.5px;color:var(--text-muted);">Under real-world scale, brittle import/export code is usually the first thing to break — a format that "mostly works" on small files often silently corrupts large ones.</p></div>
+  <div class="mech-card"><h4>4. Security and extensibility trade off against each other by design</h4><p style="margin:0;font-size:14.5px;color:var(--text-muted);">Every plugin API is also an attack surface — mature software teams treat that tension as something to manage continuously, not solve once.</p></div>
+</div>
+<p>The practical takeaway is that these pillars aren't a checklist you complete in order — they're a system where weakness in one shows up as a symptom in another. A "slow" complaint is often really a performance-versus-interoperability problem. A "confusing" complaint is often really a configurability-versus-UX problem. Professional teams learn to trace symptoms back to the actual pillar at fault instead of patching the surface.</p>
+<p>This cause-and-effect chain is also why professional-grade software tends to get built by teams that debug at the systems level, not the symptom level. If a support ticket says "the app crashed while exporting a big file," a junior fix patches that one export function. A team thinking in pillars asks a bigger question: does this reveal a gap in fallback (should the export have degraded gracefully instead of crashing?), a gap in performance (was the file simply too large for the current architecture?), or both at once? The answer usually changes what actually gets built next, and it's the difference between a patch that fixes one ticket and an architectural fix that prevents an entire category of future tickets.</p>
+<p>The same logic explains why some of the most respected engineering teams in the industry — the ones behind Netflix's infrastructure or Excel's decades of backward compatibility — spend so much of their time on things a user will never directly see or thank them for. A recovery system that works perfectly produces no visible event at all; the user just never notices anything went wrong. That invisibility is precisely the point, and precisely why this kind of engineering discipline is so easy to underinvest in until the first real failure makes the cost of skipping it painfully visible.</p>
+<div class="chart-wrap">
+<canvas id="pillarRadarChart" data-source="Synthesized from Step 1C reference framework and public engineering documentation" role="img" aria-label="Radar chart comparing amateur and professional software across six pillars"></canvas>
+<div class="chart-caption">Illustrative scoring: amateur tools vs. professional-grade tools across the six pillars (1–10 scale)</div>
+</div>
+<blockquote class="section-quote" style="--q-color:var(--accent3);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"The chains of habit are too weak to be felt until they are too strong to be broken."</p><cite class="quote-attribution">— Samuel Johnson</cite></blockquote>
+</div>
+</section>
+
+<section id="section-05" aria-labelledby="h-section-05">
+<div class="section-inner">
+<span class="section-label">Section 05</span>
+<h2 id="h-section-05">How to Apply This Daily</h2>
+<p>Understanding the framework is only useful if it changes what you actually build or evaluate. Here's how each pillar becomes a concrete habit.</p>
+<div class="action-grid">
+  <div class="action-card"><span class="action-icon">💾</span><div class="action-title">Add auto-save before you add the next feature</div><p class="action-desc">If your roadmap has ten features and no crash-recovery system, reorder it. Recovery is cheap early and expensive to retrofit after users already have data at risk. A simple version — saving a working copy to local storage every sixty seconds and offering to restore it on relaunch — covers most of the risk long before you need anything more sophisticated.</p><a class="applies-to-tag" href="#comp-fallback">↳ Applies: Fallback &amp; Failure Recovery</a></div>
+  <div class="action-card"><span class="action-icon">🎛️</span><div class="action-title">Ship one sane default, not ten toggles</div><p class="action-desc">Before adding a setting, ask if a good default removes the need for it entirely. Every optional setting is a decision you're outsourcing to a user who didn't ask for it. Look at how your first hundred users actually configured a given option — if 90% land on the same value, that value should be the default, and the setting should move to an "advanced" section instead of the main screen.</p><a class="applies-to-tag" href="#comp-config">↳ Applies: Configurability With Sane Defaults</a></div>
+  <div class="action-card"><span class="action-icon">🔍</span><div class="action-title">Run a five-minute "first click" test</div><p class="action-desc">Watch someone who has never used your tool try to complete one task. Every place they hesitate or backtrack is a discoverability gap, not a training problem. Don't explain anything while they work — the silence is uncomfortable, but it's the only way to see what your interface actually communicates on its own.</p><a class="applies-to-tag" href="#comp-ux">↳ Applies: Discoverable, Consistent UX</a></div>
+  <div class="action-card"><span class="action-icon">📈</span><div class="action-title">Test with a file ten times bigger than your demo</div><p class="action-desc">Real users don't use demo-sized data. If your tool only performs well at demo scale, you haven't actually tested it — you've tested the happy path. Keep one deliberately oversized "stress test" file in your test suite permanently, and rerun it before every release, not just before the initial launch.</p><a class="applies-to-tag" href="#comp-performance">↳ Applies: Performance at Real-World Scale</a></div>
+  <div class="action-card"><span class="action-icon">🔗</span><div class="action-title">Support one open export format before launch</div><p class="action-desc">CSV, DWG, PDF — whichever is standard in your domain. Locking data in permanently is the fastest way to make users afraid to commit to your tool. Even an imperfect export that loses some formatting is far better than none — it tells a cautious professional buyer they can leave if they ever need to, which paradoxically makes them more willing to stay.</p><a class="applies-to-tag" href="#comp-interop">↳ Applies: Interoperability &amp; Open Data</a></div>
+  <div class="action-card"><span class="action-icon">🔐</span><div class="action-title">Write down your update and support policy now</div><p class="action-desc">Even a one-paragraph policy — how often you patch, how long old versions stay supported — signals to professional buyers that the tool has a future, not just a launch. Publish it somewhere visible, not buried in terms of service, since the whole point is building confidence before a buyer has to ask.</p><a class="applies-to-tag" href="#comp-security">↳ Applies: Security, Extensibility &amp; Long-Term Support</a></div>
+</div>
+<div class="checklist-box"><h4>Quick-Start Checklist</h4><ul>
+  <li>Auto-save and crash recovery shipped before the next feature</li>
+  <li>Defaults chosen so most users never open settings</li>
+  <li>First-click usability test run on someone new to the tool</li>
+  <li>Performance tested on 10x realistic data size</li>
+  <li>At least one open, standard export format supported</li>
+  <li>Update and support policy written down, even briefly</li>
+</ul></div>
+<blockquote class="section-quote" style="--q-color:var(--accent3);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"Well begun is half done."</p><cite class="quote-attribution">— Aristotle</cite></blockquote>
+</div>
+</section>
+
+<section id="section-06" aria-labelledby="h-section-06">
+<div class="section-inner">
+<span class="section-label">Section 06</span>
+<h2 id="h-section-06">Benefits &amp; Consequences</h2>
+<p>Building these six pillars in — or leaving them out — doesn't just change how the software feels today. It shapes the entire trajectory of the product and the trust people place in it over years. This section isn't about individual actions a team takes; it's about the kind of life a piece of software ends up living, over a long enough timeline, depending on whether these pillars were treated as foundational or optional.</p>
+<p>Think of it as two different futures branching from the same launch day. Two teams can ship what looks, at first glance, like nearly identical products — same feature list, same price, similar design. Eighteen months later, one of those products is embedded in its users' daily workflow, recommended without hesitation, and hard to displace. The other has quietly been replaced, its users citing "it just felt unreliable" without necessarily being able to point to a single specific bug. The difference, almost always, traces back to which of these six pillars each team chose to treat as core versus optional in that first year.</p>
+<div class="bc-grid">
+  <div class="bc-col benefits"><h4>Keeping These Pillars In</h4>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>Users stop fearing the tool</b>Once someone survives a crash without losing work, they trust the software with bigger, riskier projects.</div></div>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>The product outlives its original team</b>Good defaults and documentation mean new engineers can maintain it without the original builders explaining every decision.</div></div>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>Switching costs work in your favor</b>Interoperable, well-supported software earns loyalty instead of forcing it — people stay because leaving is a downgrade.</div></div>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>Word-of-mouth compounds</b>Professionals recommend tools they've stress-tested and trusted — this is how niche CAD or engineering software builds a real market over decades.</div></div>
+  </div>
+  <div class="bc-col consequences"><h4>Ignoring Them</h4>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>One bad crash can end the relationship</b>Losing someone's real work — not a demo file — is often the single event that gets a tool uninstalled for good.</div></div>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>Technical debt becomes organizational debt</b>Skipped fallback systems and messy defaults don't just slow the software down — they slow down every future engineer who has to work around them.</div></div>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>Data lock-in breeds resentment</b>Users trapped by a closed format don't feel loyal — they feel stuck, and they leave the moment a viable alternative appears.</div></div>
+    <div class="bc-item"><span class="bc-dot"></span><div><b>Reputation damage outlasts the fix</b>Even after a bug is patched, the story of "that tool that ate my file" follows a product for years in professional circles.</div></div>
+  </div>
+</div>
+<div class="chart-wrap">
+<canvas id="trustChart" data-source="Illustrative composite based on enterprise software-adoption research" role="img" aria-label="Line chart showing user trust over time for reliable vs unreliable software"></canvas>
+<div class="chart-caption">User trust over time: software with strong fallback systems vs. software without</div>
+</div>
+<blockquote class="section-quote" style="--q-color:var(--green);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"Trust takes years to build, seconds to break, and forever to repair."</p><cite class="quote-attribution">— Widely attributed proverb, business ethics literature</cite></blockquote>
+</div>
+</section>
+
+<section id="section-07" aria-labelledby="h-section-07">
+<div class="section-inner">
+<span class="section-label">Section 07</span>
+<h2 id="h-section-07">Dos &amp; Don'ts</h2>
+<p>Where Section 06 covered the long-term outcomes, this is the day-to-day behavior — the specific calls a team makes while actually building or choosing software. These aren't abstract principles; they're the kind of decisions that come up in an actual sprint planning meeting or an actual software evaluation call, usually under time pressure, usually with someone in the room arguing for the faster, less careful option.</p>
+<div class="dd-grid">
+  <div class="dd-col dos"><h4>Do</h4>
+    <div class="dd-item"><b>Do build auto-save before the feature that made you excited to start.</b>It's less fun, but it's the difference between a tool people trust and one they're careful with.</div>
+    <div class="dd-item"><b>Do test on someone else's hardware and someone else's data.</b>Your machine and your test file are the least representative environment your software will ever run in.</div>
+    <div class="dd-item"><b>Do write a real changelog for every update.</b>It's a small signal that tells professional users the product is actively maintained, not abandoned.</div>
+    <div class="dd-item"><b>Do support at least one industry-standard file format.</b>Even a partial, well-documented export beats a closed format nobody can escape.</div>
+    <div class="dd-item"><b>Do treat a crash report as a design bug, not just a code bug.</b>The real fix is often "this state should never have been reachable," not just a patched exception.</div>
+  </div>
+  <div class="dd-col donts"><h4>Don't</h4>
+    <div class="dd-item"><b>Don't ship a settings menu instead of a good default.</b>It shifts the cognitive load onto the user and quietly signals the team couldn't decide.</div>
+    <div class="dd-item"><b>Don't treat documentation as a "someday" task.</b>Undocumented software becomes unmaintainable software the moment its original builder moves on.</div>
+    <div class="dd-item"><b>Don't lock user data in a proprietary format with no export path.</b>It buys short-term retention at the cost of long-term resentment and eventual mass exodus.</div>
+    <div class="dd-item"><b>Don't test only the happy path before launch.</b>The bugs that damage trust live in the edge cases — huge files, bad networks, unexpected input — not the demo flow.</div>
+    <div class="dd-item"><b>Don't bolt security on at the end.</b>Retrofitted permissions and encryption are consistently weaker than systems designed with them from day one.</div>
+  </div>
+</div>
+<blockquote class="section-quote" style="--q-color:var(--accent);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"Errors using inadequate data are much less than those using no data at all."</p><cite class="quote-attribution">— Charles Babbage</cite></blockquote>
+</div>
+</section>
+
+<section id="section-08" aria-labelledby="h-section-08">
+<div class="section-inner">
+<span class="section-label">Section 08</span>
+<h2 id="h-section-08">Famous Builders Who Shaped What "Professional-Grade" Means</h2>
+<p>These aren't just historical trivia — each person below made a specific engineering decision that still shapes how professional software is built today.</p>
+<div class="story-grid">
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🚀</span><span class="story-name">Margaret Hamilton</span><span class="story-trait">Fallback Systems</span></div>
+  <p class="story-hook">She fought to build error-handling code nobody thought they'd need. Three minutes before the Apollo 11 moon landing, it saved the mission.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">During Apollo 11's final descent in 1969, the Apollo Guidance Computer began throwing 1202 "executive overflow" alarms — the onboard computer was more overloaded than anyone had planned for, because a rendezvous radar switch had been left in the wrong position, flooding the machine with unnecessary data. In a system built the ordinary way, that overload could have crashed the guidance software entirely, forcing an abort seconds before landing. It didn't, because Margaret Hamilton, lead developer of the Apollo flight software at MIT, had insisted years earlier on building a priority-based recovery system into the code — one that could recognize when it was overwhelmed, shed its lowest-priority tasks, and restart itself mid-flight without losing the critical landing guidance. NASA management had initially resisted the idea, telling her that well-trained astronauts would never make the kind of input error that would trigger it. She built it anyway, and added her own program note warning against the exact mistake. When the alarms fired live during the actual landing, Mission Control's Steve Bales — working with engineer Jack Garman, who had memorized the alarm codes — was able to call "Go" because the software was doing exactly what Hamilton designed it to do: recognizing failure, discarding non-critical work, and protecting the one function that mattered most. Neil Armstrong touched down with roughly 25 seconds of fuel to spare. The lesson she left the entire software industry with is the one this guide opens on: professional-grade software isn't software that assumes it will never fail. It's software built by people who assumed it eventually would, and prepared for that moment years in advance.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🐧</span><span class="story-name">Linus Torvalds</span><span class="story-trait">Interoperability</span></div>
+  <p class="story-hook">When a proprietary tool locked the Linux community out, he built its replacement in about ten days. That replacement is now how most professional software gets built.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">By 2005, the Linux kernel — one of the largest and most collaboratively built pieces of software in the world — depended on BitKeeper, a proprietary version-control tool, to manage contributions from thousands of developers. When a licensing dispute erupted between BitKeeper's parent company and a Linux developer, the community's free access to the tool was revoked overnight, leaving Linus Torvalds, Linux's creator, without the system his entire workflow depended on. Rather than adopt another closed tool and risk the same trap again, Torvalds spent roughly ten days building his own version-control system from scratch: Git. His core design requirement was one this guide keeps returning to — interoperability and data ownership. Where the tools before it depended on a single central server holding the "real" copy of the project, Git gave every single developer's machine a complete, independent copy of the entire history, so no server outage, license dispute, or company decision could ever again strand a project's history. That single architectural choice — full data portability, no central point of control — is precisely the interoperability pillar in action: software that respects its users enough to never lock their work inside someone else's walled garden. Git went on to become the dominant version-control system for professional software development worldwide, used by companies with no connection to Linux at all, because the same problem Torvalds solved for the kernel — what happens when you can't trust a closed system with your own history — is universal to anyone building software for a living.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">⚓</span><span class="story-name">Grace Hopper</span><span class="story-trait">Standardization</span></div>
+  <p class="story-hook">She pushed for code that could run on any manufacturer's machine, decades before "cross-platform" was a word anyone used.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">In the 1950s, every computer manufacturer's machine spoke its own dialect of machine code, meaning a program written for one company's hardware was often useless on another's — professionals had to rewrite core software from scratch every time an organization changed vendors. Grace Hopper, a mathematician and Navy officer working on some of the earliest large-scale computers, had already built one of the first true compilers, proving that programs could be written in something closer to human language and then automatically translated into whatever machine code a given computer actually needed. She carried that same instinct for portability into the development of COBOL in 1959, insisting the language be standardized enough to run, largely unmodified, across different manufacturers' machines — a radical idea at a time when vendor lock-in was simply how the industry worked. She stayed involved for years afterward, helping define the compliance tests that let organizations verify a given COBOL compiler actually met the shared standard, rather than drifting into yet another incompatible dialect. That insistence on interoperability paid off for decades: COBOL software, much of it originally written under Hopper's influence on standardization, still runs inside banks and government systems today, because it was built to survive changes in the underlying hardware rather than being tied to one company's machine. Her broader lesson for professional software is the configurability-and-interoperability pillar in its earliest form — software built to work the same way regardless of whose hardware it's running on outlives software that only works on the machine it was written for.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🖥️</span><span class="story-name">Ken Thompson</span><span class="story-trait">Simplicity &amp; Reliability</span></div>
+  <p class="story-hook">He co-built an operating system on the philosophy that simple, well-defined pieces are more reliable than clever, complicated ones.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">In the late 1960s and early 1970s, Ken Thompson, working alongside Dennis Ritchie at Bell Labs, built the Unix operating system on a deliberately narrow design philosophy: small, well-defined programs that each do one job correctly, connected together through simple, predictable interfaces like the text pipe. At a time when operating systems were routinely enormous, tightly coupled, and fragile, this was a direct engineering bet that reliability comes from simplicity a system can actually be reasoned about, not from adding more features to cover more cases. That bet is why Unix — and its descendants, including Linux and macOS — became the reliability backbone of professional computing for the next half-century; server infrastructure, CAD workstations, and countless engineering tools all ultimately run on operating systems built from Thompson's original conviction that predictable small pieces beat clever monolithic ones. His later Turing Award lecture, "Reflections on Trusting Trust," pushed the same discipline further into a warning still cited in professional security circles today: that trust in software has to be built deliberately and verified, never assumed just because a system compiles and runs. For anyone building professional-grade tools, Thompson's legacy is a direct challenge to reach for the simplest reliable design rather than the most impressive-looking one — because in the pillars this guide covers, simplicity is very often what makes fallback systems, performance, and security actually possible to get right.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🧭</span><span class="story-name">David Heinemeier Hansson</span><span class="story-trait">Sane Defaults</span></div>
+  <p class="story-hook">He built a framework around one radical idea: most developers shouldn't have to make the same hundred small decisions from scratch.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">In the mid-2000s, building a web application typically meant making dozens of small, tedious configuration decisions before writing a single line of real functionality — how files are organized, how the database connects, how routes map to code. David Heinemeier Hansson, extracting the framework that would become Ruby on Rails out of his work building the project-management tool Basecamp, built it around a philosophy he called "convention over configuration": ship every application with sensible, opinionated defaults for the boring, repetitive decisions, and reserve configuration for the choices that actually matter to a given team. That's the configurability pillar from a different angle — the insight that the fastest way to make software approachable isn't more settings, it's fewer decisions a user has to make before the tool becomes useful. Rails' defaults let a solo developer or small team ship a working, structured application in days instead of weeks, and the framework's popularity through the following decade proved the bet was right: professional developers, given the choice, consistently preferred a tool with strong, well-reasoned defaults over one that demanded they configure everything themselves. Hansson and his company, Basecamp, carried the same instinct into their own product — a project-management tool deliberately kept simpler than competitors, on the argument that most teams don't need more settings, they need fewer decisions standing between them and doing the actual work.</div>
+</div>
+
+</div>
+</div>
+</section>
+
+<section id="section-09" aria-labelledby="h-section-09">
+<div class="section-inner">
+<span class="section-label">Section 09</span>
+<h2 id="h-section-09">Companies Building at Professional Grade</h2>
+<p>These companies didn't just adopt these pillars once — they built entire engineering cultures around specific ones.</p>
+<div class="story-grid">
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">📐</span><span class="story-name">ZWSOFT (ZWCAD)</span><span class="story-trait">Interoperability</span></div>
+  <p class="story-hook">Founded in 1998, they built a CAD platform's entire competitive identity around one requirement: files have to open correctly somewhere else.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">ZWSOFT, founded in Guangzhou, China in 1998, builds ZWCAD, a CAD application used in architecture, manufacturing, and construction across more than ninety countries. From the start, the company's core engineering commitment has been DWG-format compatibility — the ability to open, edit, and save files in the same drawing format used by the dominant CAD tools in the industry, so a drawing produced in ZWCAD opens cleanly for a collaborator using a different CAD platform, and vice versa. That single decision is the interoperability pillar treated as the entire product strategy, not just one feature among many: in an industry where a single project routinely passes through architects, structural engineers, and contractors using different software, a CAD tool that can't guarantee faithful DWG compatibility simply isn't viable for professional work, regardless of how good its other features are. ZWSOFT's own case studies describe firms choosing the platform specifically for stable, reliable file compatibility alongside a lower cost than incumbent tools — architecture and engineering practices citing accurate documentation and dependable performance on complex, data-heavy drawings as the reason they stayed. By 2025, the company reported a user base exceeding 1.4 million across more than ninety countries, including adoption inside numerous Fortune 500 organizations, built on the same interoperability commitment that started as a competitive necessity for a newer CAD vendor entering a market dominated by established formats.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🚢</span><span class="story-name">Cadmatic</span><span class="story-trait">Performance at Scale</span></div>
+  <p class="story-hook">Their 3D models represent entire cruise ships and refineries. The software has to stay usable at a scale most tools are never tested against.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">Cadmatic, a Finnish company founded in 1983, builds 3D design and information-management software for two of the most complex engineering domains that exist: shipbuilding and industrial plant design. A single Cadmatic project model can represent an entire cruise ship's hull, piping, electrical, and outfitting systems, or an entire process plant's structure and equipment — data volumes that would bring a poorly engineered CAD system to a crawl. The company's response has been to build performance at real-world scale directly into its architecture, from parametric, top-down modeling that avoids redundant recalculation to production-ready outputs that stay synchronized with the live design instead of drifting out of date as a project grows. Cadmatic reports that its shipbuilding customers see meaningful reductions in rework and measurable improvements in project performance directly attributable to the platform staying responsive on models of that size, and that a significant share of active commercial shipyards worldwide use the software specifically because competitors struggle at the scale a modern cruise ship or offshore platform project requires. The company has also invested heavily in interoperability alongside that performance work, since a shipyard's model has to move cleanly between design, engineering, and production teams without losing fidelity — proof that the six pillars in this guide aren't independent checkboxes but reinforce each other under real industrial pressure.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🎬</span><span class="story-name">Netflix</span><span class="story-trait">Fallback Systems</span></div>
+  <p class="story-hook">After a database failure stopped DVD shipping for three days, their fix was to break their own systems on purpose, constantly, forever.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">In August 2008, a database corruption issue brought Netflix's DVD-shipping operations to a standstill for three days, exposing how fragile the company's infrastructure actually was despite looking stable in normal operation. Rather than simply patch the specific failure and move on, Netflix's engineering team drew a much larger conclusion: any system that has never been tested against failure hasn't actually proven it's reliable, it's just proven it hasn't failed yet. That thinking led to Chaos Monkey, a tool built starting around 2010 that randomly and deliberately terminates production servers during normal business hours — not as an accident, but as a continuous, intentional stress test of the company's own fallback systems. The logic is the fallback pillar taken to its most extreme, disciplined form: instead of hoping a recovery system works when a real failure eventually happens, force failures constantly, in a controlled way, so that any weakness in the recovery architecture gets found and fixed long before it can affect a real customer's viewing session. The approach expanded into what Netflix called the "Simian Army," a broader family of tools simulating everything from server termination to network latency and regional outages, and it directly shaped the company's now widely cited operating philosophy that resilience has to be built into a system's architecture from the start, not bolted on after an incident. Netflix's streaming infrastructure today runs on a microservices architecture explicitly designed so that any single service failing doesn't take the rest of the platform down with it — the fallback pillar scaled from a single feature into the entire architectural philosophy of the company.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">📊</span><span class="story-name">Microsoft (Excel)</span><span class="story-trait">Long-Term Support</span></div>
+  <p class="story-hook">A spreadsheet file saved in the 1990s can still open in Excel today. That backward compatibility is a decades-long engineering promise.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">Excel has been Microsoft's flagship spreadsheet application since the mid-1980s, and across four decades of new features, redesigned interfaces, and shifting file formats, one commitment has stayed consistent: files created years or even decades ago should still open correctly today. That backward-compatibility promise is the long-term support pillar treated as a core product value rather than an afterthought, and it's a genuinely difficult engineering commitment to keep — every new feature added to Excel has to be built without breaking the ability to read files that predate it by years. The same discipline shows up in Excel's VBA macro layer, a scripting environment that has remained functional across generations of the product, meaning finance and operations teams that built automated workflows on top of Excel decades ago haven't had that investment invalidated by a redesign. Excel's approach to configurability follows the same pattern discussed in Section 03 — an enormous range of customization available through formulas, macros, add-ins, and formatting options, all sitting behind defaults simple enough that a first-time user can open a blank spreadsheet and start typing numbers without ever touching a settings menu. That combination — deep power available on demand, simplicity available by default, and a promise that today's file will still work tomorrow — is a large part of why Excel remains embedded in professional workflows across finance, engineering, and operations worldwide, well after flashier spreadsheet competitors have come and gone.</div>
+</div>
+
+<div class="story-card">
+  <div class="story-card-header"><span class="story-avatar">🤖</span><span class="story-name">Anthropic</span><span class="story-trait">Security &amp; Staged Rollout</span></div>
+  <p class="story-hook">Building AI systems that operate at scale means treating safety and gradual rollout as core engineering pillars, not afterthoughts.</p>
+  <button class="story-toggle" aria-expanded="false">Read their story →</button>
+  <div class="story-full">Anthropic, the company behind the Claude family of AI models, builds software that sits at an unusual intersection of the pillars covered in this guide: a system has to be secure, has to degrade gracefully when it's uncertain, and has to be extensible enough to support everything from a simple chat interface to complex coding and research tools, without any single piece undermining the others. Publicly, Anthropic has described its deployment approach as staged and iterative — testing new model capabilities extensively before wide release, and building in specific behavioral limits and guardrails as part of the system itself rather than relying purely on external enforcement after the fact. That mirrors the security-and-extensibility pillar from Section 03 directly: a plugin or capability that isn't governed by clear boundaries becomes a liability the moment it's exposed to real, unpredictable use, so the discipline is to design the boundary into the system from the start rather than patch it in afterward. The company has also published research and documentation aimed at making its systems' behavior more predictable and inspectable, a form of the discoverability pillar applied to AI specifically — because a tool that behaves unpredictably, even a powerful one, ultimately fails the same trust test as software that crashes without warning. As AI-assisted tools increasingly sit inside professional software workflows — from coding assistants to document generation — the same six pillars this guide opened with apply directly to that new layer of the stack, not as a separate category of engineering concern.</div>
+</div>
+
+</div>
+</div>
+</section>
+
+<section id="section-10" aria-labelledby="h-section-10">
+<div class="section-inner">
+<span class="section-label">Section 10</span>
+<h2 id="h-section-10">Test Your Understanding</h2>
+<p>Fifteen questions covering everything from the six pillars to the people and companies who put them into practice. Answers lock in immediately — you'll see explanations for anything you miss at the end.</p>
+
+<div id="quiz-stepper">
+  <div id="quiz-progress-bar">
+    <span id="quiz-progress-text">Question <span id="quiz-current-num">1</span> of 15</span>
+    <span class="quiz-progress-sep">·</span>
+    <span id="quiz-score-display">Score: <span id="quiz-score">0</span>/15</span>
+  </div>
+  <div id="quiz-card-viewport">
+
+    <div class="quiz-card" data-question="0" data-tests-id="comp-fallback" data-tests-label="Fallback &amp; Failure Recovery">
+      <p class="quiz-q-text">What is the primary purpose of a fallback and failure-recovery system in professional software?</p>
+      <div class="quiz-options">
+        <button class="quiz-option" data-correct="true">To catch failure before it reaches the user and preserve their work</button>
+        <button class="quiz-option">To make the interface look more polished</button>
+        <button class="quiz-option">To add more features for advanced users</button>
+        <button class="quiz-option">To speed up the software on large files</button>
+      </div>
+      <div class="quiz-explanation" hidden>Fallback systems exist to catch failure — crashes, corrupted data, network drops — before they cost the user their actual work, which is the single fastest way to lose someone's trust in a tool.</div>
+    </div>
+
+    <div class="quiz-card" data-question="1" data-tests-id="section-02" data-tests-label="What Is Professional-Grade Software">
+      <p class="quiz-q-text">According to this guide, what best distinguishes professional-grade software from amateur software?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">It costs more money</button>
+        <button class="quiz-option" data-correct="true">It's engineered to keep working under conditions its builders didn't personally test</button>
+        <button class="quiz-option">It has more visual polish</button>
+        <button class="quiz-option">It has more total features</button>
+      </div>
+      <div class="quiz-explanation" hidden>Professional-grade software is defined by how it behaves under conditions the builders didn't personally test — huge files, flaky networks, years of use — not by price, polish, or feature count.</div>
+    </div>
+
+    <div class="quiz-card" data-question="2" data-tests-id="comp-config" data-tests-label="Configurability With Sane Defaults">
+      <p class="quiz-q-text">Configurability with sane defaults is best defined as which of the following?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Adding as many settings as possible so users have full control</button>
+        <button class="quiz-option" data-correct="true">Good defaults for most users, layered with customization for those who need it</button>
+        <button class="quiz-option">Removing all settings so the tool can't be customized</button>
+        <button class="quiz-option">Letting developers configure the software instead of users</button>
+      </div>
+      <div class="quiz-explanation" hidden>The pillar is about sensible defaults that remove the need for most users to touch a settings menu at all, while still supporting real customization for teams whose workflow needs it.</div>
+    </div>
+
+    <div class="quiz-card" data-question="3" data-tests-id="section-04" data-tests-label="Deep Mechanics">
+      <p class="quiz-q-text">Per Section 04, why does a "confusing" software complaint often actually trace back to a different pillar?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Because users usually just need more training</button>
+        <button class="quiz-option" data-correct="true">Because it's often really a configurability-versus-UX mismatch, not a standalone problem</button>
+        <button class="quiz-option">Because confusing software is always a performance issue</button>
+        <button class="quiz-option">Because the pillars are unrelated to each other</button>
+      </div>
+      <div class="quiz-explanation" hidden>Section 04 explains that a tool with lots of configuration but no discoverable way to find it produces confusion — the symptom shows up as "confusing UX" but the root cause is a configurability/UX interaction.</div>
+    </div>
+
+    <div class="quiz-card" data-question="4" data-tests-id="comp-ux" data-tests-label="Discoverable, Consistent UX">
+      <p class="quiz-q-text">Which of these is the best example of "progressive disclosure" in UX design?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Showing every possible option on the main screen at once</button>
+        <button class="quiz-option" data-correct="true">Keeping the interface simple by default, with advanced options one click deeper</button>
+        <button class="quiz-option">Hiding all features so users have to search for them</button>
+        <button class="quiz-option">Changing the interface layout every update</button>
+      </div>
+      <div class="quiz-explanation" hidden>Progressive disclosure means the interface stays simple on the surface while advanced functionality is available a click or two deeper — not hidden entirely, and not all dumped on the main screen.</div>
+    </div>
+
+    <div class="quiz-card" data-question="5" data-tests-id="section-05" data-tests-label="How to Apply This Daily">
+      <p class="quiz-q-text">Per Section 05, what should a team prioritize before adding another feature to the roadmap?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Whatever feature is most exciting to build</button>
+        <button class="quiz-option" data-correct="true">Auto-save and crash recovery, since it's cheap early and expensive to retrofit</button>
+        <button class="quiz-option">A completely redesigned interface</button>
+        <button class="quiz-option">A new pricing tier</button>
+      </div>
+      <div class="quiz-explanation" hidden>Section 05 recommends building fallback/recovery systems before adding more features, since retrofitting recovery after users already have data at risk is far more expensive than building it in early.</div>
+    </div>
+
+    <div class="quiz-card" data-question="6" data-tests-id="comp-performance" data-tests-label="Performance at Real-World Scale">
+      <p class="quiz-q-text">What does "performance at real-world scale" actually require, according to this guide?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Fast performance only on small demo files</button>
+        <button class="quiz-option" data-correct="true">Staying responsive on files and datasets far larger than a typical demo</button>
+        <button class="quiz-option">Reducing the number of features to speed up load time</button>
+        <button class="quiz-option">Running only on the newest hardware</button>
+      </div>
+      <div class="quiz-explanation" hidden>Real-world performance means the software has to stay usable on files and datasets much bigger than what gets used in a demo — testing only the demo-sized case doesn't prove anything about real use.</div>
+    </div>
+
+    <div class="quiz-card" data-question="7" data-tests-id="section-06" data-tests-label="Benefits &amp; Consequences">
+      <p class="quiz-q-text">Per Section 06, what is one long-term consequence of ignoring these six pillars?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">The software becomes cheaper to run</button>
+        <button class="quiz-option" data-correct="true">Technical debt becomes organizational debt that slows down future engineers</button>
+        <button class="quiz-option">Users become more loyal over time</button>
+        <button class="quiz-option">The product needs fewer updates</button>
+      </div>
+      <div class="quiz-explanation" hidden>Section 06 explains that skipped fallback systems and messy defaults don't just slow the software — they slow down every future engineer who has to work around the resulting mess, which is organizational debt.</div>
+    </div>
+
+    <div class="quiz-card" data-question="8" data-tests-id="comp-interop" data-tests-label="Interoperability &amp; Open Data">
+      <p class="quiz-q-text">Why does interoperability matter so much for CAD software specifically?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Because CAD files are always small</button>
+        <button class="quiz-option" data-correct="true">Because a project passes through many collaborators using different software</button>
+        <button class="quiz-option">Because CAD tools never need to export files</button>
+        <button class="quiz-option">Because interoperability only matters for spreadsheets</button>
+      </div>
+      <div class="quiz-explanation" hidden>A single engineering or construction project routinely moves through architects, engineers, and contractors on different CAD platforms, so a drawing has to open correctly outside the tool that created it.</div>
+    </div>
+
+    <div class="quiz-card" data-question="9" data-tests-id="section-07" data-tests-label="Dos &amp; Don'ts">
+      <p class="quiz-q-text">Per Section 07, why shouldn't security be "bolted on" at the end of development?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Because it's always cheaper to add later</button>
+        <button class="quiz-option" data-correct="true">Because retrofitted security is consistently weaker than security designed in from day one</button>
+        <button class="quiz-option">Because users don't care about security</button>
+        <button class="quiz-option">Because security slows down early feature development</button>
+      </div>
+      <div class="quiz-explanation" hidden>Section 07 explains that retrofitted permissions and encryption are consistently weaker than systems designed with them from the start, since core architecture decisions are hard to change after the fact.</div>
+    </div>
+
+    <div class="quiz-card" data-question="10" data-tests-id="comp-security" data-tests-label="Security, Extensibility &amp; Long-Term Support">
+      <p class="quiz-q-text">What tension does the security-and-extensibility pillar explicitly involve managing?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">There is no tension — more plugins always mean more security</button>
+        <button class="quiz-option" data-correct="true">Every plugin or API is also a potential attack surface</button>
+        <button class="quiz-option">Security and extensibility are unrelated concerns</button>
+        <button class="quiz-option">Extensibility should always be removed for safety</button>
+      </div>
+      <div class="quiz-explanation" hidden>Section 04 explains that every plugin API is also an attack surface, so mature teams treat the tension between extensibility and security as something to manage continuously, not solve once.</div>
+    </div>
+
+    <div class="quiz-card" data-question="11" data-tests-id="section-08" data-tests-label="Famous Builders">
+      <p class="quiz-q-text">What did Margaret Hamilton's Apollo 11 fallback system actually do when the 1202 alarm fired?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">It shut the entire guidance computer down</button>
+        <button class="quiz-option" data-correct="true">It shed low-priority tasks and restarted, keeping critical landing guidance running</button>
+        <button class="quiz-option">It ignored the alarm completely</button>
+        <button class="quiz-option">It required the astronauts to manually reboot the system</button>
+      </div>
+      <div class="quiz-explanation" hidden>Hamilton's priority-scheduling system was designed to shed non-critical tasks and restart itself the moment it detected overload, preserving the critical landing-guidance function — exactly what happened during the real 1202 alarms.</div>
+    </div>
+
+    <div class="quiz-card" data-question="12" data-tests-id="section-09" data-tests-label="Companies">
+      <p class="quiz-q-text">Why did Netflix build Chaos Monkey to randomly shut down its own production servers?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">To reduce their cloud computing costs</button>
+        <button class="quiz-option" data-correct="true">To continuously find and fix weaknesses in their fallback systems before real failures did</button>
+        <button class="quiz-option">To test new features faster</button>
+        <button class="quiz-option">To comply with a legal requirement</button>
+      </div>
+      <div class="quiz-explanation" hidden>After a 2008 outage exposed fragile infrastructure, Netflix built Chaos Monkey to deliberately, continuously stress-test their own recovery systems — finding weaknesses before they could affect real customers.</div>
+    </div>
+
+    <div class="quiz-card" data-question="13" data-tests-id="section-04" data-tests-label="Deep Mechanics">
+      <p class="quiz-q-text">Per Section 04, what is the relationship between reliability and the other five pillars?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Reliability is the least important pillar</button>
+        <button class="quiz-option" data-correct="true">Reliability is the floor everything else stands on — without it, nothing else matters as much</button>
+        <button class="quiz-option">Reliability only matters for CAD software</button>
+        <button class="quiz-option">Reliability and configurability are the same thing</button>
+      </div>
+      <div class="quiz-explanation" hidden>Section 04 explicitly frames reliability as the foundation: a user who loses work once will distrust every other feature afterward, no matter how good those features are.</div>
+    </div>
+
+    <div class="quiz-card" data-question="14" data-tests-id="section-11" data-tests-label="Key Takeaways">
+      <p class="quiz-q-text">Which statement best captures this guide's central argument?</p>
+      <div class="quiz-options">
+        <button class="quiz-option">Professional software is defined by having the most features</button>
+        <button class="quiz-option" data-correct="true">Professional software is defined by how it behaves when something goes wrong, at scale, over time</button>
+        <button class="quiz-option">Professional software is defined by its price point</button>
+        <button class="quiz-option">Professional software is defined by its visual design alone</button>
+      </div>
+      <div class="quiz-explanation" hidden>The guide's throughline, stated in the hero and Section 01, is that professional-grade software is defined by its behavior under failure, scale, and time — not its polish, price, or feature count.</div>
+    </div>
+
+  </div>
+  <div id="quiz-nav">
+    <button id="quiz-prev-btn" class="quiz-nav-btn" disabled>Previous</button>
+    <button id="quiz-next-btn" class="quiz-nav-btn quiz-nav-btn-primary" disabled>Next</button>
+  </div>
+</div>
+
+<div id="quiz-complete" class="quiz-complete" hidden>
+  <div class="quiz-complete-score">Score: <span id="quiz-final-score">0 / 15</span></div>
+  <p id="quiz-complete-message"></p>
+  <div class="quiz-growth-line" id="quiz-growth-line" hidden></div>
+  <div id="quiz-review-list"></div>
+  <button id="quiz-retake-btn" class="quiz-retake-btn">↺ Retake Quiz</button>
+  <button id="quiz-reset-btn" class="quiz-reset-btn">Reset Progress</button>
+</div>
+</div>
+</section>
+
+<section id="section-11" aria-labelledby="h-section-11">
+<div class="section-inner">
+<span class="section-label">Section 11</span>
+<h2 id="h-section-11">Key Takeaways</h2>
+<p>Three ideas worth carrying forward, each tied back to where it started in this guide. If you remember nothing else, remember that every one of these traces back to the same underlying test: what does this software do on the day something goes wrong?</p>
+<div class="takeaway-list">
+  <div class="takeaway-item"><a class="applies-to-tag" href="#comp-fallback"><span class="takeaway-num">01</span>Design for the day it breaks</a><p style="margin:8px 0 0;font-size:14.5px;color:var(--text-muted);">Every trusted tool in this guide, from Apollo's guidance computer to Excel, earned that trust in the moment something went wrong and the software still protected the user's work. That moment is rarely planned for on a roadmap unless someone deliberately puts it there — so put it there, early, before the exciting features.</p></div>
+  <div class="takeaway-item"><a class="applies-to-tag" href="#comp-config"><span class="takeaway-num">02</span>Fewer decisions, not more settings</a><p style="margin:8px 0 0;font-size:14.5px;color:var(--text-muted);">The best configurability isn't a thousand toggles — it's defaults good enough that most users never need to touch them at all. Every setting you add is a small tax on every future user, paid whether they ever change it or not.</p></div>
+  <div class="takeaway-item"><a class="applies-to-tag" href="#comp-interop"><span class="takeaway-num">03</span>Never trap the data</a><p style="margin:8px 0 0;font-size:14.5px;color:var(--text-muted);">From Git to DWG files, the tools that earned lasting professional trust are the ones that let data move freely instead of holding it hostage. Locking users in might help retention this quarter, but it quietly builds the resentment that ends the relationship the moment a real alternative shows up.</p></div>
+</div>
+<p>None of these three ideas require a large team or a big budget to start applying. They require treating reliability, restraint, and openness as first-class engineering decisions — not as things to get to eventually, once the "real" features are done. The tools in this guide that earned decades of professional trust all made that choice early, usually before anyone was watching closely enough to notice.</p>
+<blockquote class="section-quote" style="--q-color:var(--accent3);"><svg class="quote-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7c-2 0-4 2-4 5v5h5v-5H6c0-2 1-3 3-3zm10 0c-2 0-4 2-4 5v5h5v-5h-2c0-2 1-3 3-3z"/></svg><p class="quote-text">"We are what we repeatedly do. Excellence, then, is not an act, but a habit."</p><cite class="quote-attribution">— Attributed to Aristotle (via Will Durant)</cite></blockquote>
+</div>
+</section>
+
+<section id="section-12" aria-labelledby="h-section-12">
+<div class="section-inner">
+<span class="section-label">Section 12</span>
+<h2 id="h-section-12">Disclaimer &amp; Sources</h2>
+<p>This guide is for educational purposes only and reflects general software-engineering principles, not an endorsement or comprehensive review of any specific product named above.</p>
+<p style="font-size:13.5px;color:var(--text-muted);margin-bottom:10px;">Sources &amp; further reading:</p>
+<ul class="sources-list">
+  <li>Hamilton, Margaret. Apollo 11 flight software and the 1202/1201 alarm incident — widely documented across NASA technical reports and MIT Instrumentation Laboratory archives.</li>
+  <li>Torvalds, Linus. Git version-control system, created 2005 — documented in the Git project's own history and GitHub's 20th-anniversary retrospective.</li>
+  <li>Hopper, Grace. Compiler development and COBOL standardization, 1950s–1960s — documented via the Lemelson-MIT Program and Computer History Museum archives.</li>
+  <li>Thompson, Ken. Unix design philosophy and "Reflections on Trusting Trust" — ACM Turing Award Lecture, 1983.</li>
+  <li>Hansson, David Heinemeier. Ruby on Rails and "convention over configuration," extracted from Basecamp, mid-2000s.</li>
+  <li>ZWSOFT / ZWCAD company history and user base figures — ZWSOFT public company materials and press releases.</li>
+  <li>Cadmatic company history, founded 1983, Finland — Cadmatic public materials and industry press coverage.</li>
+  <li>Netflix Chaos Monkey and chaos engineering origins, 2008–2010 — Netflix engineering blog and industry retrospectives on the Simian Army.</li>
+  <li>Microsoft Excel backward compatibility and VBA — Microsoft product documentation.</li>
+  <li>Anthropic deployment and safety approach — based on Anthropic's public statements; specifics may evolve, see anthropic.com for current details. <!-- [VERIFY] --></li>
+</ul>
+</div>
+</section>
+
+</main>
+
+<div id="reading-pill">
+  <svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--border)" stroke-width="3"/><circle id="pill-ring" cx="18" cy="18" r="15.5" fill="none" stroke="var(--accent3)" stroke-width="3" stroke-dasharray="97.4" stroke-dashoffset="97.4" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>
+  <span class="pill-text"><span class="pill-pct" id="pill-pct">0%</span><br><span id="pill-section">Hero</span></span>
+</div>
+<button id="back-to-top" aria-label="Back to top">↑</button>
+
+<script>
+window.addEventListener('load', function() {
+
+const GUIDE_ID = 'professional-grade-software-v1';
+function saveProgress(partial) {
+  try {
+    const existing = JSON.parse(localStorage.getItem(GUIDE_ID) || '{}');
+    localStorage.setItem(GUIDE_ID, JSON.stringify(Object.assign({}, existing, partial)));
+  } catch (e) {}
+}
+function loadProgress() {
+  try { return JSON.parse(localStorage.getItem(GUIDE_ID) || 'null'); }
+  catch (e) { return null; }
+}
+function resetProgressStorage() {
+  try { localStorage.removeItem(GUIDE_ID); } catch (e) {}
+}
+
+/* ===== Reading time ===== */
+function calcReadTime(el) {
+  const words = (el.innerText || '').trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 250));
+}
+(function() {
+  const mainEl = document.getElementById('main-content');
+  const totalMin = calcReadTime(mainEl);
+  const rtEl = document.getElementById('total-read-time');
+  if (rtEl) rtEl.textContent = '⏱ ~' + totalMin + ' min read';
+})();
+document.querySelectorAll('section[id]').forEach(function(sec) {
+  const timeEl = document.getElementById('time-' + sec.id);
+  if (timeEl) timeEl.textContent = '~' + calcReadTime(sec) + 'm';
+});
+
+/* ===== Shared offset-scroll helper ===== */
+function scrollToAnchor(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  if (target.classList.contains('tactic-card') && !target.classList.contains('open')) {
+    target.classList.add('open');
+    target.setAttribute('aria-expanded', 'true');
+  }
+  if (target.classList.contains('story-card')) {
+    const full = target.querySelector('.story-full');
+    const toggle = target.querySelector('.story-toggle');
+    if (full && !full.classList.contains('open')) {
+      full.classList.add('open');
+      if (toggle) { toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = '↑ Collapse'; }
+    }
+  }
+  const offset = 64;
+  const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+  window.scrollTo({ top: top, behavior: 'smooth' });
+  target.classList.add('anchor-pulse');
+  setTimeout(function() { target.classList.remove('anchor-pulse'); }, 1200);
+}
+document.body.addEventListener('click', function(e) {
+  const link = e.target.closest('a.applies-to-tag[href^="#"]');
+  if (!link) return;
+  e.preventDefault();
+  scrollToAnchor(link.getAttribute('href').slice(1));
+});
+
+/* ===== Sidebar open/close ===== */
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sb-overlay').classList.add('visible');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sb-overlay').classList.remove('visible');
+  document.body.style.overflow = '';
+}
+document.getElementById('sb-overlay').addEventListener('click', closeSidebar);
+document.getElementById('menu-btn').addEventListener('click', openSidebar);
+
+document.getElementById('sb-nav').addEventListener('click', function(e) {
+  const link = e.target.closest('a[href]');
+  if (!link) return;
+  const href = link.getAttribute('href');
+  if (href && href[0] === '#') {
+    e.preventDefault();
+    const target = document.getElementById(href.slice(1));
+    if (target) {
+      const offset = 64;
+      const top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+    }
+    if (window.innerWidth <= 860) closeSidebar();
+  }
+});
+
+/* ===== Reading bar / pill / back-to-top / scroll spy ===== */
+const fill = document.getElementById('reading-bar-fill');
+const sbFill = document.getElementById('sb-progress-fill');
+const sbPct = document.getElementById('sb-progress-pct');
+const pill = document.getElementById('reading-pill');
+const pillRing = document.getElementById('pill-ring');
+const pillPct = document.getElementById('pill-pct');
+const pillSection = document.getElementById('pill-section');
+const backToTop = document.getElementById('back-to-top');
+const topbarTitle = document.getElementById('topbar-title');
+const sections = Array.from(document.querySelectorAll('section[id]'));
+const sectionNames = {
+  'section-01':'Why This Matters','section-02':'What Is It','section-03':'Core Framework',
+  'section-04':'Deep Mechanics','section-05':'How to Apply','section-06':'Benefits & Consequences',
+  'section-07':"Dos & Don'ts",'section-08':'Famous Builders','section-09':'Companies',
+  'section-10':'Quiz','section-11':'Key Takeaways','section-12':'Sources'
+};
+const RING_CIRC = 97.4;
+let currentSectionId = 'section-01';
+
+function updateScrollUI() {
+  const scrolled = window.scrollY;
+  const total = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = total > 0 ? Math.round((scrolled / total) * 100) : 0;
+  fill.style.width = pct + '%';
+  sbFill.style.width = pct + '%';
+  sbPct.textContent = pct + '%';
+  pillPct.textContent = pct + '%';
+  pillRing.style.strokeDashoffset = (RING_CIRC - (RING_CIRC * pct / 100));
+  pill.classList.toggle('visible', scrolled > 80);
+  backToTop.classList.toggle('visible', scrolled > 400);
+  saveProgress({ readingPct: pct, currentSection: currentSectionId });
+}
+window.addEventListener('scroll', updateScrollUI);
+backToTop.addEventListener('click', function() { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+const spyObserver = new IntersectionObserver(function(entries) {
+  entries.forEach(function(entry) {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      currentSectionId = id;
+      document.querySelectorAll('.sb-link').forEach(function(l) {
+        l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+      });
+      const name = sectionNames[id] || id;
+      topbarTitle.textContent = name;
+      pillSection.textContent = name;
+    }
+  });
+}, { rootMargin: '-30% 0px -60% 0px' });
+sections.forEach(function(s) { spyObserver.observe(s); });
+
+/* ===== Restore progress (section marker only, not raw scroll) ===== */
+(function restoreProgress() {
+  const saved = loadProgress();
+  if (saved && saved.currentSection) {
+    const link = document.querySelector('.sb-link[href="#' + saved.currentSection + '"]');
+    if (link) link.classList.add('active');
+  }
+})();
+
+/* ===== Tactic card accordion ===== */
+function toggleTacticCard(card) {
+  const isOpen = card.classList.toggle('open');
+  card.setAttribute('aria-expanded', isOpen);
+}
+document.querySelectorAll('.tactic-card').forEach(function(card) {
+  card.addEventListener('click', function() { toggleTacticCard(card); });
+  card.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTacticCard(card); }
+  });
+});
+
+/* ===== Story card toggles ===== */
+document.querySelectorAll('.story-toggle').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    const full = btn.nextElementSibling;
+    const isOpen = full.classList.toggle('open');
+    btn.setAttribute('aria-expanded', isOpen);
+    btn.textContent = isOpen ? '↑ Collapse' : 'Read their story →';
+  });
+});
+
+/* ===== Search ===== */
+const searchIndex = [
+  { id:'section-01', label:'Why This Matters', keywords:'urgency cost trust crash' },
+  { id:'section-02', label:'What Is Professional-Grade Software', keywords:'definition misconception polish' },
+  { id:'section-03', label:'The Core Framework', keywords:'six pillars framework breakdown' },
+  { id:'comp-fallback', label:'Pillar: Fallback & Failure Recovery', keywords:'autosave crash recovery' },
+  { id:'comp-config', label:'Pillar: Configurability With Sane Defaults', keywords:'settings preferences defaults' },
+  { id:'comp-ux', label:'Pillar: Discoverable, Consistent UX', keywords:'ui design discoverability' },
+  { id:'comp-performance', label:'Pillar: Performance at Real-World Scale', keywords:'speed large files scale' },
+  { id:'comp-interop', label:'Pillar: Interoperability & Open Data', keywords:'export import formats dwg' },
+  { id:'comp-security', label:'Pillar: Security, Extensibility & Long-Term Support', keywords:'permissions plugins updates' },
+  { id:'section-04', label:'How It Works — Deep Mechanics', keywords:'cause effect radar chart' },
+  { id:'section-05', label:'How to Apply This Daily', keywords:'action steps checklist' },
+  { id:'section-06', label:'Benefits & Consequences', keywords:'outcomes trust reputation' },
+  { id:'section-07', label:"Dos & Don'ts", keywords:'behavior habits mistakes' },
+  { id:'section-08', label:'Famous Builders', keywords:'hamilton torvalds hopper thompson hansson' },
+  { id:'section-09', label:'Companies', keywords:'zwcad cadmatic netflix microsoft excel anthropic' },
+  { id:'section-10', label:'Quiz', keywords:'test questions score' },
+  { id:'section-11', label:'Key Takeaways', keywords:'summary remember' },
+  { id:'section-12', label:'Disclaimer & Sources', keywords:'citations references' }
+];
+const searchInput = document.getElementById('search-input');
+const searchResults = document.getElementById('search-results');
+let activeResultIndex = -1;
+
+function renderResults(matches) {
+  activeResultIndex = -1;
+  searchResults.innerHTML = '';
+  if (matches.length === 0) { searchResults.classList.remove('visible'); return; }
+  matches.slice(0, 8).forEach(function(m) {
+    const item = document.createElement('div');
+    item.className = 'search-result-item';
+    item.setAttribute('role', 'option');
+    item.dataset.targetId = m.id;
+    item.textContent = m.label;
+    searchResults.appendChild(item);
+  });
+  searchResults.classList.add('visible');
+}
+function closeSearch() { searchInput.value = ''; renderResults([]); }
+function goToResult(id) { scrollToAnchor(id); closeSearch(); }
+
+searchInput.addEventListener('input', function() {
+  const q = searchInput.value.trim().toLowerCase();
+  if (q.length === 0) { renderResults([]); return; }
+  renderResults(searchIndex.filter(function(entry) {
+    return entry.label.toLowerCase().includes(q) || entry.keywords.toLowerCase().includes(q);
+  }));
+});
+searchInput.addEventListener('keydown', function(e) {
+  const items = searchResults.querySelectorAll('.search-result-item');
+  if (e.key === 'ArrowDown') { e.preventDefault(); activeResultIndex = Math.min(activeResultIndex + 1, items.length - 1); items.forEach(function(item,i){ item.classList.toggle('active', i === activeResultIndex); }); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); activeResultIndex = Math.max(activeResultIndex - 1, 0); items.forEach(function(item,i){ item.classList.toggle('active', i === activeResultIndex); }); }
+  else if (e.key === 'Enter') { e.preventDefault(); const target = items[activeResultIndex] || items[0]; if (target) goToResult(target.dataset.targetId); }
+  else if (e.key === 'Escape') { closeSearch(); }
+});
+searchResults.addEventListener('click', function(e) { const item = e.target.closest('.search-result-item'); if (item) goToResult(item.dataset.targetId); });
+document.addEventListener('click', function(e) { if (!e.target.closest('#search-wrap')) closeSearch(); });
+
+/* ===== Listen aloud ===== */
+(function() {
+  const btn = document.getElementById('listen-toggle');
+  if (!btn) return;
+  if (!('speechSynthesis' in window)) { btn.style.display = 'none'; return; }
+  let queue = [], queueIndex = 0, speaking = false;
+  function findCurrentSectionIndex() {
+    let idx = 0;
+    sections.forEach(function(sec, i) { if (sec.getBoundingClientRect().top <= 120) idx = i; });
+    return idx;
+  }
+  function speakNext() {
+    if (queueIndex >= queue.length) { stop(); return; }
+    const utter = new SpeechSynthesisUtterance(queue[queueIndex].innerText || '');
+    utter.rate = 1;
+    utter.onend = function() { if (!speaking) return; queueIndex++; speakNext(); };
+    speechSynthesis.speak(utter);
+  }
+  function start() {
+    speaking = true; btn.classList.add('speaking');
+    btn.querySelector('.listen-icon').textContent = '⏸';
+    btn.setAttribute('aria-pressed', 'true');
+    queue = sections.slice(findCurrentSectionIndex()); queueIndex = 0; speakNext();
+  }
+  function stop() {
+    speaking = false; speechSynthesis.cancel(); btn.classList.remove('speaking');
+    btn.querySelector('.listen-icon').textContent = '🔊'; btn.setAttribute('aria-pressed', 'false');
+  }
+  btn.addEventListener('click', function() { speaking ? stop() : start(); });
+  document.body.addEventListener('click', function(e) { if (speaking && e.target.closest('a[href^="#"]')) stop(); });
+})();
+
+/* ===== Print ===== */
+document.getElementById('print-pdf-btn').addEventListener('click', function() { window.print(); });
+
+/* ===== Pre-test (first 3 quiz questions) ===== */
+(function() {
+  const saved = loadProgress();
+  const pretestCard = document.getElementById('pretest-card');
+  if (saved && typeof saved.pretestScore === 'number') {
+    pretestCard.querySelector('#pretest-viewport').innerHTML = '';
+    document.getElementById('pretest-progress').style.display = 'none';
+    document.getElementById('pretest-done').hidden = false;
+    document.getElementById('pretest-done').textContent = 'Baseline recorded (' + saved.pretestScore + '/3). See your growth in the Quiz Complete summary.';
+    return;
+  }
+  const qs = [
+    { text:'What is the primary purpose of a fallback and failure-recovery system in professional software?',
+      options:['To catch failure before it reaches the user and preserve their work','To make the interface look more polished','To add more features for advanced users','To speed up the software on large files'], correct:0 },
+    { text:"According to this guide, what best distinguishes professional-grade software from amateur software?",
+      options:['It costs more money','It\'s engineered to keep working under conditions its builders didn\'t personally test','It has more visual polish','It has more total features'], correct:1 },
+    { text:'Configurability with sane defaults is best defined as which of the following?',
+      options:['Adding as many settings as possible so users have full control','Good defaults for most users, layered with customization for those who need it','Removing all settings so the tool can\'t be customized','Letting developers configure the software instead of users'], correct:1 }
+  ];
+  let pIdx = 0, pScore = 0;
+  const viewport = document.getElementById('pretest-viewport');
+  const progressEl = document.getElementById('pretest-progress');
+  function renderPretest() {
+    const q = qs[pIdx];
+    progressEl.textContent = 'Question ' + (pIdx + 1) + ' of 3';
+    const wrap = document.createElement('div');
+    const qEl = document.createElement('p'); qEl.className = 'pretest-q'; qEl.textContent = q.text;
+    const optsWrap = document.createElement('div'); optsWrap.className = 'pretest-options';
+    q.options.forEach(function(optText, i) {
+      const b = document.createElement('button');
+      b.className = 'pretest-option'; b.textContent = optText;
+      b.addEventListener('click', function() {
+        Array.from(optsWrap.children).forEach(function(o){ o.disabled = true; });
+        if (i === q.correct) { b.classList.add('correct'); pScore++; }
+        else { b.classList.add('selected','wrong'); optsWrap.children[q.correct].classList.add('correct'); }
+        setTimeout(function() {
+          pIdx++;
+          if (pIdx < qs.length) { renderPretest(); }
+          else {
+            saveProgress({ pretestScore: pScore });
+            viewport.innerHTML = '';
+            progressEl.style.display = 'none';
+            document.getElementById('pretest-done').hidden = false;
+          }
+        }, 500);
+      });
+      optsWrap.appendChild(b);
+    });
+    wrap.appendChild(qEl); wrap.appendChild(optsWrap);
+    viewport.innerHTML = ''; viewport.appendChild(wrap);
+  }
+  renderPretest();
+})();
+
+/* ===== Quiz stepper ===== */
+const quizCards = Array.from(document.querySelectorAll('#quiz-card-viewport .quiz-card'));
+let quizCurrent = 0;
+let answered = new Array(15).fill(null);
+let selectedIndexes = new Array(15).fill(null);
+let missed = new Array(15).fill(null);
+
+function updateScoreDisplay() {
+  const correct = answered.filter(function(a){ return a === 'correct'; }).length;
+  document.getElementById('quiz-score').textContent = correct;
+}
+function renderQuizCard(i) {
+  quizCards.forEach(function(c, idx) { c.hidden = idx !== i; });
+  document.getElementById('quiz-current-num').textContent = i + 1;
+  document.getElementById('quiz-prev-btn').disabled = i === 0;
+  const card = quizCards[i];
+  const isAnswered = answered[i] !== null;
+  const nextBtn = document.getElementById('quiz-next-btn');
+  nextBtn.disabled = !isAnswered;
+  nextBtn.textContent = i === 14 ? 'Finish' : 'Next';
+  const opts = Array.from(card.querySelectorAll('.quiz-option'));
+  opts.forEach(function(o){ o.classList.remove('selected','correct','wrong'); o.disabled = isAnswered; });
+  if (isAnswered) {
+    card.querySelector('.quiz-option[data-correct="true"]').classList.add('correct');
+    const selIdx = selectedIndexes[i];
+    if (selIdx !== null && answered[i] === 'wrong') { opts[selIdx].classList.add('selected','wrong'); }
+  }
+}
+function selectQuizOption(card, optBtn) {
+  const i = Number(card.dataset.question);
+  if (answered[i] !== null) return;
+  const opts = Array.from(card.querySelectorAll('.quiz-option'));
+  selectedIndexes[i] = opts.indexOf(optBtn);
+  const correctOpt = card.querySelector('.quiz-option[data-correct="true"]');
+  correctOpt.classList.add('correct');
+  if (optBtn === correctOpt) { answered[i] = 'correct'; missed[i] = null; }
+  else { optBtn.classList.add('selected','wrong'); answered[i] = 'wrong'; missed[i] = { id: card.dataset.testsId, label: card.dataset.testsLabel }; }
+  opts.forEach(function(o){ o.disabled = true; });
+  updateScoreDisplay();
+  const nextBtn = document.getElementById('quiz-next-btn');
+  nextBtn.disabled = false;
+  nextBtn.textContent = i === 14 ? 'Finish' : 'Next';
+  saveProgress({ quizAnswered: answered, quizScore: answered.filter(function(a){return a==='correct';}).length });
+}
+document.getElementById('quiz-card-viewport').addEventListener('click', function(e) {
+  const optBtn = e.target.closest('.quiz-option');
+  if (!optBtn || optBtn.disabled) return;
+  selectQuizOption(optBtn.closest('.quiz-card'), optBtn);
+});
+document.getElementById('quiz-prev-btn').addEventListener('click', function() {
+  if (quizCurrent > 0) { quizCurrent--; renderQuizCard(quizCurrent); }
+});
+document.getElementById('quiz-next-btn').addEventListener('click', function() {
+  if (quizCurrent === 14) {
+    document.getElementById('quiz-stepper').hidden = true;
+    showQuizComplete(answered.filter(function(a){ return a === 'correct'; }).length);
+    return;
+  }
+  quizCurrent++; renderQuizCard(quizCurrent);
+});
+
+function showQuizComplete(correct) {
+  document.getElementById('quiz-final-score').textContent = correct + ' / 15';
+  const msgEl = document.getElementById('quiz-complete-message');
+  const listEl = document.getElementById('quiz-review-list');
+  const growthEl = document.getElementById('quiz-growth-line');
+  listEl.innerHTML = '';
+
+  const saved = loadProgress();
+  if (saved && typeof saved.pretestScore === 'number') {
+    const first3Correct = [answered[0],answered[1],answered[2]].filter(function(a){return a==='correct';}).length;
+    growthEl.hidden = false;
+    if (saved.pretestScore === first3Correct) {
+      growthEl.textContent = 'Questions 1–3: held steady at ' + first3Correct + '/3';
+    } else {
+      growthEl.textContent = 'Questions 1–3: ' + saved.pretestScore + '/3 before → ' + first3Correct + '/3 after';
+    }
+  } else { growthEl.hidden = true; }
+
+  if (correct === 15) {
+    msgEl.textContent = "Perfect score — you've got this one down.";
+  } else {
+    msgEl.textContent = "Here's what to revisit:";
+    missed.forEach(function(m, i) {
+      if (!m) return;
+      const card = quizCards[i];
+      const explanationText = card.querySelector('.quiz-explanation').textContent;
+      const item = document.createElement('div'); item.className = 'quiz-review-item';
+      const a = document.createElement('a'); a.className = 'quiz-review-link'; a.href = '#' + m.id;
+      a.textContent = 'Q' + (i + 1) + ' — Review: ' + m.label + ' →';
+      const exp = document.createElement('p'); exp.className = 'quiz-review-explanation'; exp.textContent = explanationText;
+      item.appendChild(a); item.appendChild(exp); listEl.appendChild(item);
+    });
+  }
+  document.getElementById('quiz-complete').hidden = false;
+  saveProgress({ quizComplete: true, quizFinalScore: correct });
+}
+document.getElementById('quiz-review-list').addEventListener('click', function(e) {
+  const link = e.target.closest('a.quiz-review-link');
+  if (!link) return;
+  e.preventDefault();
+  scrollToAnchor(link.getAttribute('href').slice(1));
+});
+document.getElementById('quiz-retake-btn').addEventListener('click', function() {
+  quizCurrent = 0;
+  answered = new Array(15).fill(null);
+  selectedIndexes = new Array(15).fill(null);
+  missed = new Array(15).fill(null);
+  quizCards.forEach(function(card) {
+    card.querySelectorAll('.quiz-option').forEach(function(opt) { opt.classList.remove('selected','correct','wrong'); opt.disabled = false; });
+  });
+  document.getElementById('quiz-score').textContent = '0';
+  document.getElementById('quiz-complete').hidden = true;
+  document.getElementById('quiz-stepper').hidden = false;
+  renderQuizCard(0);
+  scrollToAnchor('section-10');
+});
+document.getElementById('quiz-reset-btn').addEventListener('click', function() {
+  resetProgressStorage();
+  document.getElementById('quiz-retake-btn').click();
+  document.querySelectorAll('.sb-link').forEach(function(l){ l.classList.remove('active'); });
+});
+
+renderQuizCard(0);
+
+/* ===== Charts ===== */
+const radarCtx = document.getElementById('pillarRadarChart');
+if (radarCtx) {
+  new Chart(radarCtx, {
+    type: 'radar',
+    data: {
+      labels: ['Fallback\nRecovery','Configurability','Discoverable UX','Performance\nat Scale','Interoperability','Security &\nSupport'],
+      datasets: [
+        { label: 'Amateur Tool', data: [3,4,4,3,2,3], borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.15)', pointBackgroundColor: '#e11d48' },
+        { label: 'Professional-Grade Tool', data: [9,8,8,9,8,9], borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.2)', pointBackgroundColor: '#0284c7' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { r: { min:0, max:10, ticks:{ color:'#9aa0ae', backdropColor:'transparent' }, grid:{ color:'rgba(255,255,255,0.08)' }, angleLines:{ color:'rgba(255,255,255,0.08)' }, pointLabels:{ color:'#e7e9ee', font:{ size:11 } } } },
+      plugins: { legend: { labels: { color: '#e7e9ee', font: { size: 11 } } } }
+    }
+  });
+}
+const trustCtx = document.getElementById('trustChart');
+if (trustCtx) {
+  new Chart(trustCtx, {
+    type: 'line',
+    data: {
+      labels: ['Launch','3 mo','6 mo','1 yr','2 yr','3 yr'],
+      datasets: [
+        { label: 'Strong Fallback Systems', data: [60,68,75,84,90,95], borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.15)', tension:0.35, fill:true },
+        { label: 'No Fallback Systems', data: [60,55,42,30,22,15], borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.15)', tension:0.35, fill:true }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { y:{ min:0, max:100, ticks:{ color:'#9aa0ae' }, grid:{ color:'rgba(255,255,255,0.06)' } }, x:{ ticks:{ color:'#9aa0ae' }, grid:{ display:false } } },
+      plugins: { legend: { labels: { color: '#e7e9ee', font: { size: 11 } } } }
+    }
+  });
+}
+
+}); // end load listener
+</script>
+</body>
+</html>
